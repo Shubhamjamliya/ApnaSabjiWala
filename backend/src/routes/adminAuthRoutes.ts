@@ -1,16 +1,13 @@
 import { Router } from "express";
 import * as adminAuthController from "../modules/admin/controllers/adminAuthController";
-import { otpRateLimiter, loginRateLimiter } from "../middleware/rateLimiter";
+import { loginRateLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
 
-// Send OTP route
-router.post("/send-otp", otpRateLimiter, adminAuthController.sendOTP);
+// Email + password login route
+router.post("/login", loginRateLimiter, adminAuthController.login);
 
-// Verify OTP and login route
-router.post("/verify-otp", loginRateLimiter, adminAuthController.verifyOTP);
-
-// Register route
-router.post("/register", adminAuthController.register);
+// No register route: admin accounts cannot be created through the API.
+// The only admin login is seeded at startup (see utils/ensureDefaultAdmin.ts).
 
 export default router;

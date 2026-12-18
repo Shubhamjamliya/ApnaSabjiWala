@@ -39,3 +39,17 @@ export const updateProfile = async (data: UpdateProfileData): Promise<ProfileRes
     const response = await api.put<ProfileResponse>('/admin/profile', data);
     return response.data;
 };
+
+/**
+ * Change admin login password
+ */
+export const changePassword = async (
+    currentPassword: string,
+    newPassword: string
+): Promise<{ success: boolean; message: string }> => {
+    const response = await api.put<{ success: boolean; message: string }>('/admin/profile/password', {
+        currentPassword,
+        newPassword,
+    });
+    return response.data;
+};
