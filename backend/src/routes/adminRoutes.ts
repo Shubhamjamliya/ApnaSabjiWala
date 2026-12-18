@@ -84,6 +84,7 @@ router.use(requireUserType("Admin"));
 // ==================== Profile Routes ====================
 router.get("/profile", profileController.getProfile);
 router.put("/profile", profileController.updateProfile);
+router.put("/profile/password", profileController.changePassword);
 
 // ==================== Dashboard Routes ====================
 router.get("/dashboard/stats", dashboardController.getDashboardStatsController);

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getProfile, updateProfile, type AdminProfile as AdminProfileType } from '../../../services/api/admin/adminProfileService';
+import { getProfile, updateProfile, changePassword, type AdminProfile as AdminProfileType } from '../../../services/api/admin/adminProfileService';
 import { useAuth } from '../../../context/AuthContext';
 import { getUserData, setUserData } from '../../../services/api/config';
 import { sendTestNotification } from '../../../services/pushNotificationService';
@@ -15,6 +15,36 @@ export default function AdminProfile() {
     const [isEditing, setIsEditing] = useState(false);
     const { showToast } = useToast();
     const [testNotifLoading, setTestNotifLoading] = useState(false);
+    const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    const [changingPassword, setChangingPassword] = useState(false);
+    const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+    const handleChangePassword = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setPasswordMessage(null);
+        if (passwordForm.newPassword.length < 6) {
+            setPasswordMessage({ type: 'error', text: 'New password must be at least 6 characters' });
+            return;
+        }
+        if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+            setPasswordMessage({ type: 'error', text: 'New password and confirm password do not match' });
+            return;
+        }
+        setChangingPassword(true);
+        try {
+            const response = await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
+            if (response.success) {
+                setPasswordMessage({ type: 'success', text: 'Password changed successfully. Use the new password next time you log in.' });
+                setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+            } else {
+                setPasswordMessage({ type: 'error', text: response.message || 'Failed to change password' });
+            }
+        } catch (err: any) {
+            setPasswordMessage({ type: 'error', text: err.response?.data?.message || 'Failed to change password' });
+        } finally {
+            setChangingPassword(false);
+        }
+    };
 
     const [formData, setFormData] = useState({
         firstName: '',
@@ -363,6 +393,54 @@ export default function AdminProfile() {
                                 </div>
                             )}
                         </div>
+                    </div>
+
+                    {/* Change Password Card */}
+                    <div className="mt-6 bg-white rounded-lg shadow-sm border border-neutral-200 overflow-hidden">
+                        <div className="px-6 py-4 border-b border-neutral-200 bg-neutral-50">
+                            <h2 className="text-lg font-semibold text-neutral-900">Change Password</h2>
+                            <p className="text-xs text-neutral-500 mt-1">
+                                Used with your email ({profile.email}) to log in to the admin panel. Change the email in Profile Information above.
+                            </p>
+                        </div>
+                        <form onSubmit={handleChangePassword} className="p-6 space-y-4">
+                            {passwordMessage && (
+                                <div className={`p-3 rounded text-sm border ${passwordMessage.type === 'success'
+                                    ? 'bg-green-100 border-green-400 text-green-700'
+                                    : 'bg-red-100 border-red-400 text-red-700'}`}>
+                                    {passwordMessage.text}
+                                </div>
+                            )}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {([
+                                    ['currentPassword', 'Current Password', 'current-password'],
+                                    ['newPassword', 'New Password', 'new-password'],
+                                    ['confirmPassword', 'Confirm New Password', 'new-password'],
+                                ] as const).map(([field, label, autoComplete]) => (
+                                    <div key={field}>
+                                        <label htmlFor={field} className="block text-sm font-medium text-neutral-700 mb-2">
+                                            {label}
+                                        </label>
+                                        <input
+                                            id={field}
+                                            type="password"
+                                            autoComplete={autoComplete}
+                                            value={passwordForm[field]}
+                                            onChange={(e) => setPasswordForm({ ...passwordForm, [field]: e.target.value })}
+                                            className="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            required
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={changingPassword}
+                                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {changingPassword ? 'Changing...' : 'Change Password'}
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
