@@ -152,6 +152,9 @@ export interface IAppSettings extends Document {
   // Withdrawal Settings
   minimumWithdrawalAmount?: number;
 
+  // Set once the admin email/password login has been seeded
+  adminCredentialsSeeded?: boolean;
+
   // Referral Settings
   referralSettings?: {
     enabled: boolean;
@@ -183,6 +186,11 @@ const AppSettingsSchema = new Schema<IAppSettings>(
         default: "signup",
       },
       minOrderAmount: { type: Number, default: 0 },
+    },
+
+    adminCredentialsSeeded: {
+      type: Boolean,
+      default: false,
     },
 
     // Withdrawal Settings

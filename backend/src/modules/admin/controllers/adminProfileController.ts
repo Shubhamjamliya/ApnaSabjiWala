@@ -37,7 +37,8 @@ export const getProfile = asyncHandler(async (req: Request, res: Response) => {
  */
 export const updateProfile = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.userId;
-    const { firstName, lastName, email, mobile } = req.body;
+    const { firstName, lastName, mobile } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : undefined;
 
     // Find the admin
     const admin = await Admin.findById(userId);
@@ -91,5 +92,57 @@ export const updateProfile = asyncHandler(async (req: Request, res: Response) =>
             role: admin.role,
             updatedAt: admin.updatedAt,
         },
+    });
+});
+
+/**
+ * Change authenticated admin's login password
+ */
+export const changePassword = asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.userId;
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({
+            success: false,
+            message: "Current password and new password are required",
+        });
+    }
+
+    if (typeof newPassword !== "string" || newPassword.length < 6) {
+        return res.status(400).json({
+            success: false,
+            message: "New password must be at least 6 characters",
+        });
+    }
+
+    const admin = await Admin.findById(userId).select("+password");
+    if (!admin) {
+        return res.status(404).json({
+            success: false,
+            message: "Admin not found",
+        });
+    }
+
+    if (!(await admin.comparePassword(String(currentPassword)))) {
+        return res.status(401).json({
+            success: false,
+            message: "Current password is incorrect",
+        });
+    }
+
+    if (await admin.comparePassword(newPassword)) {
+        return res.status(400).json({
+            success: false,
+            message: "New password must be different from the current password",
+        });
+    }
+
+    admin.password = newPassword; // hashed by the pre-save hook
+    await admin.save();
+
+    return res.status(200).json({
+        success: true,
+        message: "Password changed successfully",
     });
 });
