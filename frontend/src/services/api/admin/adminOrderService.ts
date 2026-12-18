@@ -45,8 +45,13 @@ export interface Order {
   couponCode?: string;
   total: number;
   paymentMethod: string;
+  /** Derived by the backend: COD, Online, or COD paid online (QR) to the delivery partner */
+  paymentMode?: "Online" | "COD" | "COD - Paid Online";
   paymentStatus: "Pending" | "Paid" | "Failed" | "Refunded";
   paymentId?: string;
+  platformFee?: number;
+  tipAmount?: number;
+  deliveryInstructions?: string;
   status:
   | "Received"
   | "Pending"
@@ -236,4 +241,57 @@ export const exportOrders = async (
     responseType: "blob",
   });
   return response.data;
+};
+
+export interface UpdateOrderData {
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  deliveryAddress?: Partial<DeliveryAddress>;
+  paymentMethod?: "COD" | "Online";
+  paymentStatus?: Order["paymentStatus"];
+  shipping?: number;
+  platformFee?: number;
+  discount?: number;
+  tax?: number;
+  adminNotes?: string;
+  deliveryInstructions?: string;
+  /** quantity 0 removes the item */
+  items?: Array<{ _id: string; quantity: number; unitPrice?: number }>;
+}
+
+/**
+ * Edit order details
+ */
+export const updateOrder = async (
+  id: string,
+  data: UpdateOrderData
+): Promise<ApiResponse<Order>> => {
+  const response = await api.put<ApiResponse<Order>>(`/admin/orders/${id}`, data);
+  return response.data;
+};
+
+/**
+ * Permanently delete an order
+ */
+export const deleteOrder = async (id: string): Promise<ApiResponse<void>> => {
+  const response = await api.delete<ApiResponse<void>>(`/admin/orders/${id}`);
+  return response.data;
+};
+
+/**
+ * Human-readable payment mode for tables and exports.
+ */
+export const getPaymentModeLabel = (order: Pick<Order, "paymentMethod" | "paymentMode">): string => {
+  if (order.paymentMode) return order.paymentMode;
+  const method = (order.paymentMethod || "").toUpperCase();
+  if (method === "COD_QR_UPI") return "COD - Paid Online";
+  if (method === "COD" || !method) return "COD";
+  return "Online";
+};
+
+export const getPaymentModeBadgeClass = (label: string): string => {
+  if (label === "Online") return "bg-blue-100 text-blue-800";
+  if (label === "COD - Paid Online") return "bg-purple-100 text-purple-800";
+  return "bg-amber-100 text-amber-800";
 };

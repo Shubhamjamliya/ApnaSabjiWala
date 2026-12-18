@@ -23,6 +23,7 @@ export default function AdminBillingSettings() {
     const [platformFee, setPlatformFee] = useState<number>(0);
     const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState<number>(0);
     const [deliveryCharges, setDeliveryCharges] = useState<number>(0);
+    const [estimatedDeliveryTime, setEstimatedDeliveryTime] = useState<string>('12-15 mins');
 
     // Module Config
     const [locationPopup, setLocationPopup] = useState(true);
@@ -57,6 +58,7 @@ export default function AdminBillingSettings() {
                 setPlatformFee(data.platformFee || 0);
                 setFreeDeliveryThreshold(data.freeDeliveryThreshold || 0);
                 setDeliveryCharges(data.deliveryCharges || 0);
+                setEstimatedDeliveryTime(data.estimatedDeliveryTime || '12-15 mins');
                 
                 if (data.modules) {
                     setLocationPopup(data.modules.locationPopup !== false);
@@ -116,6 +118,7 @@ export default function AdminBillingSettings() {
                 platformFee,
                 freeDeliveryThreshold,
                 deliveryCharges,
+                estimatedDeliveryTime: estimatedDeliveryTime.trim() || '12-15 mins',
                 deliveryConfig: {
                     isDistanceBased,
                     baseCharge,
@@ -369,6 +372,33 @@ export default function AdminBillingSettings() {
                                 placeholder="Or enter image URL"
                                 className="w-full text-xs px-3 py-1.5 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500 bg-white"
                             />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Delivery Time Display Section */}
+                <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6">
+                    <h2 className="text-lg font-semibold text-gray-900 mb-4 pb-2 border-b">Delivery Time Display</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                Estimated Delivery Time
+                            </label>
+                            <input
+                                type="text"
+                                maxLength={30}
+                                value={estimatedDeliveryTime}
+                                onChange={(e) => setEstimatedDeliveryTime(e.target.value)}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500"
+                                placeholder="e.g. 12-15 mins"
+                            />
+                            <p className="mt-1 text-xs text-gray-500">Shown at the top of the user app, cart and checkout.</p>
+                        </div>
+                        <div className="flex items-center">
+                            <div className="w-full rounded-lg bg-green-50 border border-green-100 px-4 py-3">
+                                <p className="text-[10px] text-neutral-600">Preview</p>
+                                <p className="text-xl font-extrabold text-neutral-900">{estimatedDeliveryTime || '12-15 mins'}</p>
+                            </div>
                         </div>
                     </div>
                 </div>

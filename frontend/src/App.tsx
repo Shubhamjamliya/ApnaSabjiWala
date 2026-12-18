@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Suspense, lazy, startTransition } from "react";
 import { CartProvider } from "./context/CartContext";
 import { OrdersProvider } from "./context/OrdersContext";
@@ -120,7 +120,7 @@ const AdminManageDeliveryBoy = lazy(() => import("./modules/admin/pages/AdminMan
 const AdminFundTransfer = lazy(() => import("./modules/admin/pages/AdminFundTransfer"));
 const AdminCashCollection = lazy(() => import("./modules/admin/pages/AdminCashCollection"));
 const AdminReturnRequest = lazy(() => import("./modules/admin/pages/AdminReturnRequest"));
-const AdminPaymentList = lazy(() => import("./modules/admin/pages/AdminPaymentList"));
+// const AdminPaymentList = lazy(() => import("./modules/admin/pages/AdminPaymentList")); // hidden from admin
 const AdminSmsGateway = lazy(() => import("./modules/admin/pages/AdminSmsGateway"));
 const AdminSystemUser = lazy(() => import("./modules/admin/pages/AdminSystemUser"));
 const AdminUsers = lazy(() => import("./modules/admin/pages/AdminUsers"));
@@ -369,7 +369,8 @@ function App() {
                                         <Route path="orders" element={<AdminOrders />} />
                                         <Route path="customers" element={<AdminManageCustomer />} />
                                         <Route path="collect-cash" element={<AdminCashCollection />} />
-                                        <Route path="payment-list" element={<AdminPaymentList />} />
+                                        {/* Payment gateway page hidden from admin */}
+                                        <Route path="payment-list" element={<Navigate to="/admin" replace />} />
                                         <Route path="sms-gateway" element={<AdminSmsGateway />} />
                                         <Route path="system-user" element={<AdminSystemUser />} />
                                         <Route path="policy" element={<AdminPolicy />} />

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api/config';
 import defaultLogo from '@assets/barodamart.png';
+import { appConfig } from '../services/configService';
 
 export interface AppPortalLogos {
   appName: string;
@@ -9,6 +10,7 @@ export interface AppPortalLogos {
   adminLogo: string;
   sellerLogo: string;
   deliveryLogo: string;
+  estimatedDeliveryTime: string;
 }
 
 interface AppSettingsContextType {
@@ -18,6 +20,7 @@ interface AppSettingsContextType {
   adminLogo: string;
   sellerLogo: string;
   deliveryLogo: string;
+  estimatedDeliveryTime: string;
   refreshSettings: () => Promise<void>;
 }
 
@@ -28,6 +31,7 @@ const defaultLogos: AppPortalLogos = {
   adminLogo: defaultLogo,
   sellerLogo: defaultLogo,
   deliveryLogo: defaultLogo,
+  estimatedDeliveryTime: appConfig.estimatedDeliveryTime,
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType>({
@@ -37,6 +41,7 @@ const AppSettingsContext = createContext<AppSettingsContextType>({
   adminLogo: defaultLogo,
   sellerLogo: defaultLogo,
   deliveryLogo: defaultLogo,
+  estimatedDeliveryTime: appConfig.estimatedDeliveryTime,
   refreshSettings: async () => {},
 });
 
@@ -82,6 +87,7 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
       adminLogo: data.adminLogo || fallback,
       sellerLogo: data.sellerLogo || fallback,
       deliveryLogo: data.deliveryLogo || fallback,
+      estimatedDeliveryTime: data.estimatedDeliveryTime || defaultLogos.estimatedDeliveryTime,
     });
   };
 
@@ -114,7 +120,8 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
     adminLogo: settings.adminLogo || defaultLogo,
     sellerLogo: settings.sellerLogo || defaultLogo,
     deliveryLogo: settings.deliveryLogo || defaultLogo,
-    refreshSettings: fetchPublicSettings,
+    estimatedDeliveryTime: settings.estimatedDeliveryTime,
+    refreshSettings: () => fetchPublicSettings(true),
   };
 
   return (

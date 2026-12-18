@@ -152,6 +152,8 @@ router.get("/orders", orderController.getAllOrders);
 router.get("/orders/status/:status", orderController.getOrdersByStatus);
 router.get("/orders/:id/available-delivery-boys", orderController.getAvailableDeliveryBoysForOrder);
 router.get("/orders/:id", orderController.getOrderById);
+router.put("/orders/:id", orderController.updateOrder);
+router.delete("/orders/:id", orderController.deleteOrder);
 router.patch("/orders/:id/status", orderController.updateOrderStatus);
 router.patch("/orders/:id/assign-delivery", orderController.assignDeliveryBoy);
 router.get("/orders/export/csv", orderController.exportOrders);
@@ -185,6 +187,10 @@ router.get(
   deliveryController.getDeliveryAssignments
 );
 router.post("/delivery/:id/collect-cash", deliveryController.collectCash);
+router.patch(
+  "/delivery/:id/cash-collected",
+  deliveryController.updateDeliveryBoyCashCollected
+);
 router.get(
   "/delivery/:id/cash-collections",
   deliveryController.getDeliveryBoyCashCollections
@@ -258,6 +264,10 @@ router.patch(
 router.get("/financial/dashboard", walletController.getFinancialDashboard);
 router.get("/wallet/earnings", walletController.getAdminEarnings);
 router.get("/wallet/transactions", walletController.getWalletTransactions);
+router.put("/wallet/transactions/:id", walletController.updateWalletTransaction);
+router.delete("/wallet/transactions/:id", walletController.deleteWalletTransaction);
+router.put("/wallet/earnings/:id", walletController.updateAdminEarning);
+router.delete("/wallet/earnings/:id", walletController.deleteAdminEarning);
 router.post("/wallet/fund-transfer", walletController.addSellerFundTransfer);
 router.post("/wallet/delivery-fund-transfer", walletController.addDeliveryFundTransfer);
 router.get("/wallet/withdrawals", withdrawalController.getAllWithdrawals);

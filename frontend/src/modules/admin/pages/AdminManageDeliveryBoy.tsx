@@ -4,9 +4,11 @@ import {
     updateDeliveryBoyStatus,
     updateDeliveryBoyAvailability,
     deleteDeliveryBoy,
+    updateDeliveryBoyCashCollected,
     type DeliveryBoy,
 } from '../../../services/api/admin/adminDeliveryService';
 import { useAuth } from '../../../context/AuthContext';
+import { useConfirm } from '../components/ConfirmDialog';
 
 export default function AdminManageDeliveryBoy() {
     const { isAuthenticated, token } = useAuth();
@@ -23,6 +25,54 @@ export default function AdminManageDeliveryBoy() {
     const [totalPages, setTotalPages] = useState(1);
     const [totalDeliveryBoys, setTotalDeliveryBoys] = useState(0);
     const [successMessage, setSuccessMessage] = useState('');
+    const [cashEdit, setCashEdit] = useState<{ id: string; name: string; value: string; remark: string } | null>(null);
+    const [savingCash, setSavingCash] = useState(false);
+    const [confirm, confirmDialog] = useConfirm();
+    const [totalCashCollected, setTotalCashCollected] = useState(0);
+
+    const handleSaveCashCollected = async () => {
+        if (!cashEdit) return;
+        const amount = Number(cashEdit.value);
+        if (cashEdit.value === '' || !Number.isFinite(amount) || amount < 0) {
+            alert('Please enter a valid non-negative amount');
+            return;
+        }
+        const previous = deliveryBoys.find((db) => db._id === cashEdit.id)?.cashCollected || 0;
+        const confirmed = await confirm({
+            title: 'Update cash collected?',
+            message: (
+                <>
+                    Cash held by <span className="font-semibold text-neutral-900">{cashEdit.name}</span>:{' '}
+                    <span className="font-medium">₹{previous.toFixed(2)}</span> →{' '}
+                    <span className="font-semibold text-neutral-900">₹{amount.toFixed(2)}</span>
+                </>
+            ),
+            warning: 'This overwrites the amount everywhere, including the delivery partner app and cash collection screens. It is not recorded in the cash collection history.',
+            confirmText: 'Update amount',
+            variant: 'warning',
+        });
+        if (!confirmed) return;
+
+        try {
+            setSavingCash(true);
+            const response = await updateDeliveryBoyCashCollected(cashEdit.id, amount, cashEdit.remark.trim() || undefined);
+            if (response.success) {
+                setTotalCashCollected(prev => prev - response.data.previousCashCollected + response.data.cashCollected);
+                setDeliveryBoys(prev => prev.map(db =>
+                    db._id === cashEdit.id ? { ...db, cashCollected: response.data.cashCollected } : db
+                ));
+                setSuccessMessage(`Cash collected for ${cashEdit.name} updated to ₹${response.data.cashCollected.toFixed(2)}`);
+                setTimeout(() => setSuccessMessage(''), 3000);
+                setCashEdit(null);
+            } else {
+                alert(response.message || 'Failed to update cash collected');
+            }
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'Failed to update cash collected');
+        } finally {
+            setSavingCash(false);
+        }
+    };
 
     // Debounce search term and fetch delivery boys
     useEffect(() => {
@@ -52,6 +102,7 @@ export default function AdminManageDeliveryBoy() {
 
                 if (response.success) {
                     setDeliveryBoys(response.data);
+                    setTotalCashCollected((response as any).summary?.totalCashCollected || 0);
                     // Update pagination info from backend
                     if (response.pagination) {
                         setTotalPages(response.pagination.pages);
@@ -264,6 +315,15 @@ export default function AdminManageDeliveryBoy() {
                         </div>
                     )}
 
+                    {/* Cash summary */}
+                    <div className="p-4 border-b border-neutral-200 bg-amber-50 flex items-center justify-between">
+                        <div>
+                            <p className="text-xs text-amber-700 font-medium uppercase tracking-wide">Total cash held by delivery boys</p>
+                            <p className="text-2xl font-bold text-amber-900">₹{totalCashCollected.toFixed(2)}</p>
+                        </div>
+                        <p className="text-xs text-amber-700 max-w-xs text-right">Click the edit icon in the Cash Collected column to modify a delivery boy's amount. Changes reflect everywhere, including the delivery app.</p>
+                    </div>
+
                     {/* Success Message */}
                     {successMessage && (
                         <div className="p-4 bg-green-50 border-l-4 border-green-500 text-green-700 flex items-center justify-between">
@@ -471,7 +531,26 @@ export default function AdminManageDeliveryBoy() {
                                                 )}
                                             </td>
                                             <td className="p-4 align-middle">₹{deliveryBoy.balance.toFixed(2)}</td>
-                                            <td className="p-4 align-middle">₹{deliveryBoy.cashCollected.toFixed(2)}</td>
+                                            <td className="p-4 align-middle">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-medium">₹{(deliveryBoy.cashCollected || 0).toFixed(2)}</span>
+                                                    <button
+                                                        onClick={() => setCashEdit({
+                                                            id: deliveryBoy._id,
+                                                            name: deliveryBoy.name,
+                                                            value: String(deliveryBoy.cashCollected || 0),
+                                                            remark: '',
+                                                        })}
+                                                        className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                                        title="Edit cash collected"
+                                                    >
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            </td>
                                             <td className="p-4 align-middle">
                                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${deliveryBoy.status === 'Active'
                                                     ? 'bg-green-100 text-green-800'
@@ -693,6 +772,64 @@ export default function AdminManageDeliveryBoy() {
                     </div>
                 </div>
             </div>
+
+            {confirmDialog}
+
+            {/* Edit Cash Collected Modal */}
+            {cashEdit && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
+                        <div className="p-4 border-b border-neutral-200 flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-neutral-900">Edit Cash Collected</h3>
+                            <button onClick={() => setCashEdit(null)} className="text-neutral-500 hover:text-neutral-700 text-xl" type="button">&times;</button>
+                        </div>
+                        <div className="p-4 space-y-4">
+                            <p className="text-sm text-neutral-600">
+                                Delivery boy: <span className="font-semibold text-neutral-900">{cashEdit.name}</span>
+                            </p>
+                            <div>
+                                <label className="block text-sm font-medium text-neutral-700 mb-1">Cash Collected (₹)</label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={cashEdit.value}
+                                    onChange={(e) => setCashEdit({ ...cashEdit, value: e.target.value })}
+                                    className="w-full px-3 py-2 border border-neutral-300 rounded focus:ring-1 focus:ring-teal-500 focus:outline-none"
+                                    autoFocus
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-neutral-700 mb-1">Remark (optional)</label>
+                                <input
+                                    type="text"
+                                    value={cashEdit.remark}
+                                    onChange={(e) => setCashEdit({ ...cashEdit, remark: e.target.value })}
+                                    className="w-full px-3 py-2 border border-neutral-300 rounded focus:ring-1 focus:ring-teal-500 focus:outline-none"
+                                    placeholder="Reason for adjustment"
+                                />
+                            </div>
+                        </div>
+                        <div className="p-4 border-t border-neutral-200 flex justify-end gap-2">
+                            <button
+                                onClick={() => setCashEdit(null)}
+                                className="px-4 py-2 text-sm border border-neutral-300 rounded hover:bg-neutral-50"
+                                type="button"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSaveCashCollected}
+                                disabled={savingCash}
+                                className="px-4 py-2 text-sm bg-teal-600 text-white rounded hover:bg-teal-700 disabled:opacity-50"
+                                type="button"
+                            >
+                                {savingCash ? 'Saving...' : 'Save'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Footer */}
             <footer className="text-center py-4 text-sm text-neutral-600 border-t border-neutral-200 bg-white">

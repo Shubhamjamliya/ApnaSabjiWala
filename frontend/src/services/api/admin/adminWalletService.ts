@@ -145,3 +145,43 @@ export const addDeliveryFundTransfer = async (
   );
   return response.data;
 };
+
+/**
+ * Edit a wallet transaction (user balance is adjusted by the difference)
+ */
+export const updateWalletTransaction = async (
+  id: string,
+  data: { amount?: number; type?: string; status?: string; description?: string }
+): Promise<ApiResponse<{ _id: string; balanceAdjustment: number }>> => {
+  const response = await api.put(`/admin/wallet/transactions/${id}`, data);
+  return response.data;
+};
+
+/**
+ * Delete a wallet transaction (its effect on the user balance is reversed)
+ */
+export const deleteWalletTransaction = async (
+  id: string
+): Promise<ApiResponse<{ balanceAdjustment: number }>> => {
+  const response = await api.delete(`/admin/wallet/transactions/${id}`);
+  return response.data;
+};
+
+/**
+ * Edit an admin earning (commission record)
+ */
+export const updateAdminEarning = async (
+  id: string,
+  data: { amount?: number; status?: string }
+): Promise<ApiResponse<{ id: string; amount: number; status: string }>> => {
+  const response = await api.put(`/admin/wallet/earnings/${id}`, data);
+  return response.data;
+};
+
+/**
+ * Delete an admin earning (commission record)
+ */
+export const deleteAdminEarning = async (id: string): Promise<ApiResponse<void>> => {
+  const response = await api.delete(`/admin/wallet/earnings/${id}`);
+  return response.data;
+};

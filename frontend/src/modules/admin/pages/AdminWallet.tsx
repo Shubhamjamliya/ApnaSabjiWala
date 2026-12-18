@@ -5,11 +5,16 @@ import {
     getFinancialDashboard,
     getWalletTransactions,
     getAdminEarnings,
+    updateWalletTransaction,
+    deleteWalletTransaction,
+    updateAdminEarning,
+    deleteAdminEarning,
     WalletStats,
     WalletTransaction,
     AdminEarning
 } from '../../../services/api/admin/adminWalletService';
 import AdminWithdrawals from './AdminWithdrawals';
+import { useConfirm } from '../components/ConfirmDialog';
 
 // Icons
 const WalletIcon = ({ className }: { className?: string }) => (
@@ -62,6 +67,15 @@ const DownloadIcon = ({ className }: { className?: string }) => (
     </svg>
 );
 
+interface WalletEditState {
+    kind: 'transaction' | 'earning';
+    id: string;
+    amount: string;
+    status: string;
+    type?: string;
+    description?: string;
+}
+
 export default function AdminWallet() {
     const { showToast } = useToast();
     const [activeTab, setActiveTab] = useState<'transactions' | 'earnings' | 'withdrawals'>('transactions');
@@ -77,6 +91,125 @@ export default function AdminWallet() {
     const [earnings, setEarnings] = useState<AdminEarning[]>([]);
     const [earnLoading, setEarnLoading] = useState(false);
     const [earnPage, setEarnPage] = useState(1);
+
+    // Edit/Delete State
+    const [walletEdit, setWalletEdit] = useState<WalletEditState | null>(null);
+    const [savingEdit, setSavingEdit] = useState(false);
+    const [confirm, confirmDialog] = useConfirm();
+
+    const refreshAfterChange = () => {
+        fetchStats();
+        if (activeTab === 'transactions') fetchTransactions();
+        if (activeTab === 'earnings') fetchEarnings();
+    };
+
+    const handleSaveWalletEdit = async () => {
+        if (!walletEdit) return;
+        const amount = Number(walletEdit.amount);
+        if (walletEdit.amount === '' || !Number.isFinite(amount) || amount < 0) {
+            showToast('Please enter a valid non-negative amount', 'error');
+            return;
+        }
+        const original = walletEdit.kind === 'transaction'
+            ? transactions.find((t) => t._id === walletEdit.id)
+            : earnings.find((e) => e.id === walletEdit.id);
+        const confirmed = await confirm({
+            title: walletEdit.kind === 'transaction' ? 'Save transaction changes?' : 'Save earning changes?',
+            message: (
+                <>
+                    Amount: <span className="font-medium">₹{(original?.amount ?? 0).toFixed(2)}</span> →{' '}
+                    <span className="font-semibold text-gray-900">₹{amount.toFixed(2)}</span>
+                    <div className="mt-1">Status: <span className="font-medium">{walletEdit.status}</span>
+                        {walletEdit.kind === 'transaction' && <> · Type: <span className="font-medium">{walletEdit.type}</span></>}
+                    </div>
+                </>
+            ),
+            warning: walletEdit.kind === 'transaction'
+                ? `The ${(original as WalletTransaction | undefined)?.userType === 'SELLER' ? 'seller' : 'delivery boy'}'s wallet balance (${(original as WalletTransaction | undefined)?.userName || 'user'}) will be adjusted immediately by the difference.`
+                : 'Admin earnings totals on the dashboard will change. The related seller/delivery wallet is not adjusted.',
+            confirmText: 'Save changes',
+            variant: 'warning',
+        });
+        if (!confirmed) return;
+
+        setSavingEdit(true);
+        try {
+            const response = walletEdit.kind === 'transaction'
+                ? await updateWalletTransaction(walletEdit.id, {
+                    amount,
+                    type: walletEdit.type,
+                    status: walletEdit.status,
+                    description: walletEdit.description,
+                })
+                : await updateAdminEarning(walletEdit.id, { amount, status: walletEdit.status });
+            if (response.success) {
+                showToast(response.message || 'Updated successfully');
+                setWalletEdit(null);
+                refreshAfterChange();
+            } else {
+                showToast(response.message || 'Failed to update', 'error');
+            }
+        } catch (error: any) {
+            showToast(error.response?.data?.message || 'Failed to update', 'error');
+        } finally {
+            setSavingEdit(false);
+        }
+    };
+
+    const handleDeleteTransaction = async (trx: WalletTransaction) => {
+        const confirmed = await confirm({
+            title: 'Delete transaction?',
+            message: (
+                <>
+                    {trx.type} of <span className="font-semibold text-gray-900">₹{trx.amount.toFixed(2)}</span> for{' '}
+                    <span className="font-medium">{trx.userName || 'this user'}</span>
+                    <div className="mt-1 text-gray-500">{trx.description}</div>
+                </>
+            ),
+            warning: `This cannot be undone. The wallet balance will be ${trx.type === 'Credit' ? 'reduced' : 'increased'} by ₹${trx.amount.toFixed(2)}${trx.status === 'Failed' ? ' (no change — transaction had failed)' : ''}.`,
+            confirmText: 'Yes, delete',
+            variant: 'danger',
+        });
+        if (!confirmed) return;
+        try {
+            const response = await deleteWalletTransaction(trx._id);
+            if (response.success) {
+                showToast('Transaction deleted');
+                refreshAfterChange();
+            } else {
+                showToast(response.message || 'Failed to delete transaction', 'error');
+            }
+        } catch (error: any) {
+            showToast(error.response?.data?.message || 'Failed to delete transaction', 'error');
+        }
+    };
+
+    const handleDeleteEarning = async (earning: AdminEarning) => {
+        const confirmed = await confirm({
+            title: 'Delete earning record?',
+            message: (
+                <>
+                    Commission of <span className="font-semibold text-gray-900">₹{earning.amount.toFixed(2)}</span> from{' '}
+                    <span className="font-medium">{earning.source}</span> ({earning.description})
+                </>
+            ),
+            warning: 'This cannot be undone. Total admin earnings on the dashboard will decrease by this amount.',
+            confirmText: 'Yes, delete',
+            variant: 'danger',
+        });
+        if (!confirmed) return;
+        try {
+            const response = await deleteAdminEarning(earning.id);
+            if (response.success) {
+                showToast('Earning deleted');
+                refreshAfterChange();
+            } else {
+                showToast(response.message || 'Failed to delete earning', 'error');
+            }
+        } catch (error: any) {
+            showToast(error.response?.data?.message || 'Failed to delete earning', 'error');
+        }
+    };
 
     useEffect(() => {
         fetchStats();
@@ -252,6 +385,7 @@ export default function AdminWallet() {
                                                 <th className="py-3 px-4 font-medium">Type</th>
                                                 <th className="py-3 px-4 font-medium">Description</th>
                                                 <th className="py-3 px-4 font-medium text-right">Amount</th>
+                                                <th className="py-3 px-4 font-medium text-right">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -278,6 +412,34 @@ export default function AdminWallet() {
                                                     <td className={`py-3 px-4 text-right font-medium ${trx.type === 'Credit' ? 'text-green-600' : 'text-red-600'
                                                         }`}>
                                                         {trx.type === 'Credit' ? '+' : '-'}₹{trx.amount.toFixed(2)}
+                                                        {trx.status && trx.status !== 'Completed' && (
+                                                            <div className="text-[11px] font-normal text-gray-500">{trx.status}</div>
+                                                        )}
+                                                    </td>
+                                                    <td className="py-3 px-4">
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <button
+                                                                onClick={() => setWalletEdit({
+                                                                    kind: 'transaction',
+                                                                    id: trx._id,
+                                                                    amount: String(trx.amount),
+                                                                    status: trx.status || 'Completed',
+                                                                    type: trx.type,
+                                                                    description: trx.description,
+                                                                })}
+                                                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
+                                                                title="Edit transaction"
+                                                            >
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleDeleteTransaction(trx)}
+                                                                className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                                                                title="Delete transaction"
+                                                            >
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /></svg>
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -304,6 +466,7 @@ export default function AdminWallet() {
                                                 <th className="py-3 px-4 font-medium">Description</th>
                                                 <th className="py-3 px-4 font-medium">Status</th>
                                                 <th className="py-3 px-4 font-medium text-right">Commission</th>
+                                                <th className="py-3 px-4 font-medium text-right">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -327,6 +490,29 @@ export default function AdminWallet() {
                                                     <td className="py-3 px-4 text-right font-medium text-green-600">
                                                         ₹{earning.amount.toFixed(2)}
                                                     </td>
+                                                    <td className="py-3 px-4">
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <button
+                                                                onClick={() => setWalletEdit({
+                                                                    kind: 'earning',
+                                                                    id: earning.id,
+                                                                    amount: String(earning.amount),
+                                                                    status: earning.status,
+                                                                })}
+                                                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
+                                                                title="Edit earning"
+                                                            >
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleDeleteEarning(earning)}
+                                                                className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                                                                title="Delete earning"
+                                                            >
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /></svg>
+                                                            </button>
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -343,6 +529,94 @@ export default function AdminWallet() {
                     )}
                 </div>
             </div>
+
+            {confirmDialog}
+
+            {/* Edit Transaction / Earning Modal */}
+            {walletEdit && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
+                        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-gray-900">
+                                {walletEdit.kind === 'transaction' ? 'Edit Transaction' : 'Edit Earning'}
+                            </h3>
+                            <button onClick={() => setWalletEdit(null)} className="text-gray-400 hover:text-gray-600 text-2xl leading-none" type="button">&times;</button>
+                        </div>
+                        <div className="p-4 space-y-4">
+                            <label className="block text-sm text-gray-700">
+                                Amount (₹)
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={walletEdit.amount}
+                                    onChange={(e) => setWalletEdit({ ...walletEdit, amount: e.target.value })}
+                                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                            </label>
+                            {walletEdit.kind === 'transaction' && (
+                                <>
+                                    <label className="block text-sm text-gray-700">
+                                        Type
+                                        <select
+                                            value={walletEdit.type}
+                                            onChange={(e) => setWalletEdit({ ...walletEdit, type: e.target.value })}
+                                            className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        >
+                                            <option value="Credit">Credit</option>
+                                            <option value="Debit">Debit</option>
+                                        </select>
+                                    </label>
+                                    <label className="block text-sm text-gray-700">
+                                        Description
+                                        <input
+                                            type="text"
+                                            value={walletEdit.description || ''}
+                                            onChange={(e) => setWalletEdit({ ...walletEdit, description: e.target.value })}
+                                            className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </label>
+                                </>
+                            )}
+                            <label className="block text-sm text-gray-700">
+                                Status
+                                <select
+                                    value={walletEdit.status}
+                                    onChange={(e) => setWalletEdit({ ...walletEdit, status: e.target.value })}
+                                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    {(walletEdit.kind === 'transaction'
+                                        ? ['Completed', 'Pending', 'Failed']
+                                        : ['Pending', 'Paid', 'Cancelled']
+                                    ).map((option) => (
+                                        <option key={option} value={option}>{option}</option>
+                                    ))}
+                                </select>
+                            </label>
+                            {walletEdit.kind === 'transaction' && (
+                                <p className="text-xs text-gray-500">The user's wallet balance is adjusted automatically by the difference.</p>
+                            )}
+                        </div>
+                        <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
+                            <button
+                                onClick={() => setWalletEdit(null)}
+                                className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
+                                type="button"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSaveWalletEdit}
+                                disabled={savingEdit}
+                                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                                type="button"
+                            >
+                                {savingEdit ? 'Saving...' : 'Save'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

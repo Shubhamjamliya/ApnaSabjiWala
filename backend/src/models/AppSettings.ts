@@ -57,6 +57,7 @@ export interface IAppSettings extends Document {
 
 
   // Delivery Settings
+  estimatedDeliveryTime?: string; // Shown on top of the customer app, e.g. "12-15 mins"
   platformFee?: number;
   deliveryCharges: number;
   freeDeliveryThreshold?: number;
@@ -325,6 +326,12 @@ const AppSettingsSchema = new Schema<IAppSettings>(
 
 
     // Delivery Settings
+    estimatedDeliveryTime: {
+      type: String,
+      trim: true,
+      default: "12-15 mins",
+      maxlength: [30, "Delivery time text is too long"],
+    },
     platformFee: {
       type: Number,
       default: 2,

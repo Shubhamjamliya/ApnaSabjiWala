@@ -207,6 +207,17 @@ export const updateDeliveryBoyAvailability = async (
   return response.data;
 };
 
+export const updateDeliveryBoyCashCollected = async (
+  id: string,
+  cashCollected: number,
+  remark?: string
+): Promise<ApiResponse<{ _id: string; previousCashCollected: number; cashCollected: number }>> => {
+  const response = await api.patch<
+    ApiResponse<{ _id: string; previousCashCollected: number; cashCollected: number }>
+  >(`/admin/delivery/${id}/cash-collected`, { cashCollected, remark });
+  return response.data;
+};
+
 /**
  * Cash Collection APIs
  */

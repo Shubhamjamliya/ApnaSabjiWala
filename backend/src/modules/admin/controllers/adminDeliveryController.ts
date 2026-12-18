@@ -121,19 +121,25 @@ export const getAllDeliveryBoys = asyncHandler(
 
     const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
 
-    const [deliveryBoys, total] = await Promise.all([
+    const [deliveryBoys, total, cashSummary] = await Promise.all([
       Delivery.find(query)
         .select("-password")
         .sort(sort)
         .skip(skip)
         .limit(parseInt(limit as string)),
       Delivery.countDocuments(query),
+      Delivery.aggregate([
+        { $group: { _id: null, totalCashCollected: { $sum: "$cashCollected" } } },
+      ]),
     ]);
 
     return res.status(200).json({
       success: true,
       message: "Delivery boys fetched successfully",
       data: deliveryBoys,
+      summary: {
+        totalCashCollected: cashSummary[0]?.totalCashCollected || 0,
+      },
       pagination: {
         page: parseInt(page as string),
         limit: parseInt(limit as string),
@@ -426,6 +432,52 @@ export const collectCash = asyncHandler(async (req: Request, res: Response) => {
     },
   });
 });
+
+/**
+ * Manually set the cash currently held by a delivery boy.
+ * Delivery.cashCollected is the single source of truth shown in the admin
+ * panel, cash collection screens and the delivery partner app.
+ */
+export const updateDeliveryBoyCashCollected = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { cashCollected, remark } = req.body;
+    const newAmount = Number(cashCollected);
+
+    if (cashCollected === undefined || cashCollected === "" || !Number.isFinite(newAmount) || newAmount < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid non-negative cash collected amount is required",
+      });
+    }
+
+    const deliveryBoy = await Delivery.findById(id);
+    if (!deliveryBoy) {
+      return res.status(404).json({
+        success: false,
+        message: "Delivery boy not found",
+      });
+    }
+
+    const previousCashCollected = deliveryBoy.cashCollected || 0;
+    deliveryBoy.cashCollected = Math.round(newAmount * 100) / 100;
+    await deliveryBoy.save();
+
+    console.log(
+      `[Admin] Cash collected for delivery boy ${id} changed from ${previousCashCollected} to ${deliveryBoy.cashCollected} by ${req.user?.userId}${remark ? ` (${remark})` : ""}`
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Cash collected updated successfully",
+      data: {
+        _id: deliveryBoy._id,
+        previousCashCollected,
+        cashCollected: deliveryBoy.cashCollected,
+      },
+    });
+  }
+);
 
 /**
  * Get delivery boy cash collections

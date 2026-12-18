@@ -78,6 +78,7 @@ export interface AppSettings {
   smsGateway?: SMSGatewaySettings;
   defaultCommission: number;
   deliveryCharges: number;
+  estimatedDeliveryTime?: string;
   platformFee?: number;
   freeDeliveryThreshold?: number;
   deliveryConfig?: {

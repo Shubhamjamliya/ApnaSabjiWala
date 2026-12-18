@@ -5,6 +5,9 @@ import {
   type Order,
 } from "../../../services/api/admin/adminOrderService";
 import { useAuth } from "../../../context/AuthContext";
+import OrderPaymentBadge from "../components/OrderPaymentBadge";
+import OrderRowActions from "../components/OrderRowActions";
+import { getPaymentModeLabel } from "../../../services/api/admin/adminOrderService";
 import AssignDeliveryBoyModal from "../components/AssignDeliveryBoyModal";
 
 type SortField =
@@ -125,7 +128,7 @@ export default function AdminPendingOrders() {
       "Address",
       "Status",
       "Delivery Boy Assign Status",
-      "Amount",
+      "Amount", "Payment Method",
     ];
     const csvContent = [
       headers.join(","),
@@ -138,7 +141,10 @@ export default function AdminPendingOrders() {
           order.status || "",
           order.deliveryBoyStatus || "Not Assigned",
           `₹${order.total?.toFixed(2) || "0.00"}`,
-        ].join(",")
+          getPaymentModeLabel(order),
+        ]
+          .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+          .join(",")
       ),
     ].join("\n");
 
@@ -692,6 +698,9 @@ export default function AdminPendingOrders() {
                     </div>
                   </th>
                   <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                    Payment
+                  </th>
+                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
                     Action
                   </th>
                 </tr>
@@ -700,7 +709,7 @@ export default function AdminPendingOrders() {
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={9}
                       className="px-4 sm:px-6 py-8 text-center text-sm text-neutral-500">
                       Loading orders...
                     </td>
@@ -708,7 +717,7 @@ export default function AdminPendingOrders() {
                 ) : error ? (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={9}
                       className="px-4 sm:px-6 py-8 text-center text-sm text-red-600">
                       {error}
                     </td>
@@ -716,7 +725,7 @@ export default function AdminPendingOrders() {
                 ) : paginatedOrders.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={9}
                       className="px-4 sm:px-6 py-8 text-center text-sm text-neutral-500">
                       No data available in table
                     </td>
@@ -761,6 +770,9 @@ export default function AdminPendingOrders() {
                         ₹{order.total?.toFixed(2) || "0.00"}
                       </td>
                       <td className="px-4 sm:px-6 py-3">
+                        <OrderPaymentBadge order={order} />
+                      </td>
+                      <td className="px-4 sm:px-6 py-3">
                         <div className="flex items-center gap-2">
                           {/* Assign button only appears when seller has accepted the order and order is not terminal/delivered */}
                           {order.status &&
@@ -792,35 +804,42 @@ export default function AdminPendingOrders() {
                                   : "Assign"}
                               </button>
                             )}
-                          <Link to={`/admin/orders/${order._id}`}>
-                            <button
-                              className="bg-teal-600 hover:bg-teal-700 text-white p-2 rounded transition-colors"
-                              aria-label="View order">
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <path
-                                  d="M1 12C1 12 5 4 12 4C19 4 23 12 23 12C23 12 19 20 12 20C5 20 1 12 1 12Z"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                                <circle
-                                  cx="12"
-                                  cy="12"
-                                  r="3"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            </button>
-                          </Link>
+                          <div className="flex items-center gap-2">
+                            <Link to={`/admin/orders/${order._id}`}>
+                              <button
+                                className="bg-teal-600 hover:bg-teal-700 text-white p-2 rounded transition-colors"
+                                aria-label="View order">
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg">
+                                  <path
+                                    d="M1 12C1 12 5 4 12 4C19 4 23 12 23 12C23 12 19 20 12 20C5 20 1 12 1 12Z"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                  <circle
+                                    cx="12"
+                                    cy="12"
+                                    r="3"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </button>
+                            </Link>
+                            <OrderRowActions
+                              orderId={order._id}
+                              orderNumber={order.orderNumber}
+                              onDeleted={(deletedId) => setOrders((prev) => prev.filter((o) => o._id !== deletedId))}
+                            />
+                          </div>
                         </div>
                       </td>
                     </tr>

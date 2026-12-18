@@ -76,6 +76,7 @@ router.get("/app-settings", async (_req, res) => {
         sellerLogo: settings.sellerLogo || "",
         deliveryLogo: settings.deliveryLogo || "",
         modules: settings.modules,
+        estimatedDeliveryTime: settings.estimatedDeliveryTime || "12-15 mins",
         appPolicies: settings.appPolicies,
         appTerms: settings.appTerms,
         appSupport: settings.appSupport,

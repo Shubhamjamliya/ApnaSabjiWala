@@ -891,6 +891,7 @@ const menuSections: MenuSection[] = [
           </svg>
         ),
       },
+      /* Payment gateway settings hidden from admin panel
       {
         label: "Payment List",
         path: "/admin/payment-list",
@@ -910,7 +911,7 @@ const menuSections: MenuSection[] = [
             <rect x="16" y="4" width="4" height="4" rx="0.5"></rect>
           </svg>
         ),
-      },
+      }, */
       {
         label: "SMS Gateway",
         path: "/admin/sms-gateway",

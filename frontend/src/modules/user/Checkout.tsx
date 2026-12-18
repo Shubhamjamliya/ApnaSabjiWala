@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../../context/CartContext';
+import { useAppSettings } from '../../context/AppSettingsContext';
 import { useOrders } from '../../hooks/useOrders';
 import { useLocation as useLocationContext } from '../../hooks/useLocation';
 import { useToast } from '../../context/ToastContext';
@@ -30,6 +31,7 @@ import RazorpayCheckout from '../../components/RazorpayCheckout';
 
 export default function Checkout() {
   const { cart, updateQuantity, clearCart, addToCart, removeFromCart, refreshCart, loading: cartLoading } = useCart();
+  const { estimatedDeliveryTime } = useAppSettings();
   const { addOrder } = useOrders();
   const { location: userLocation } = useLocationContext();
   const { showToast: showGlobalToast } = useToast();
@@ -932,7 +934,7 @@ export default function Checkout() {
                 <path d="M12 6v6l4 2" stroke="white" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </div>
-            <span className="text-xs font-semibold text-neutral-900">Delivery in {appConfig.estimatedDeliveryTime}</span>
+            <span className="text-xs font-semibold text-neutral-900">Delivery in {estimatedDeliveryTime}</span>
           </div>
 
           <p className="text-[10px] text-neutral-600 mb-2.5">Shipment of {displayCart.itemCount || 0} {(displayCart.itemCount || 0) === 1 ? 'item' : 'items'}</p>

@@ -8,6 +8,8 @@ import Return from "../../../models/Return";
 import { notifySellersOfOrderUpdate } from "../../../services/sellerNotificationService";
 import { Server as SocketIOServer } from "socket.io";
 import { findDeliveryBoysNearSellerLocations } from "../../../services/orderNotificationService";
+import { attachPaymentMode } from "../../../services/orderPaymentModeService";
+import CodPayment from "../../../models/CodPayment";
 
 /**
  * Get online delivery boys whose latest location is within a seller's radius.
@@ -99,7 +101,7 @@ export const getAllOrders = asyncHandler(
     return res.status(200).json({
       success: true,
       message: "Orders fetched successfully",
-      data: orders,
+      data: await attachPaymentMode(orders),
       pagination: {
         page: parseInt(page as string),
         limit: parseInt(limit as string),
@@ -142,10 +144,12 @@ export const getOrderById = asyncHandler(
       });
     }
 
+    const [orderWithMode] = await attachPaymentMode([order]);
+
     return res.status(200).json({
       success: true,
       message: "Order fetched successfully",
-      data: order,
+      data: orderWithMode,
     });
   }
 );
@@ -423,7 +427,7 @@ export const getOrdersByStatus = asyncHandler(
     return res.status(200).json({
       success: true,
       message: `Orders with status ${status} fetched successfully`,
-      data: orders,
+      data: await attachPaymentMode(orders),
       pagination: {
         page: parseInt(page as string),
         limit: parseInt(limit as string),
@@ -666,6 +670,7 @@ export const exportOrders = asyncHandler(
       .populate("deliveryBoy", "name mobile")
       .sort({ orderDate: -1 })
       .lean();
+    const ordersWithMode = await attachPaymentMode(orders);
 
     // Convert to CSV format
     const csvHeaders = [
@@ -675,19 +680,21 @@ export const exportOrders = asyncHandler(
       "Customer Phone",
       "Order Date",
       "Status",
+      "Payment Method",
       "Payment Status",
       "Total Amount",
       "Delivery Address",
       "Delivery Boy",
     ];
 
-    const csvRows = orders.map((order) => [
+    const csvRows = ordersWithMode.map((order: any) => [
       order.orderNumber,
       order.customerName,
       order.customerEmail,
       order.customerPhone,
       order.orderDate.toISOString(),
       order.status,
+      order.paymentMode,
       order.paymentStatus,
       order.total.toString(),
       `${order.deliveryAddress.address}, ${order.deliveryAddress.city} - ${order.deliveryAddress.pincode}`,
@@ -696,7 +703,7 @@ export const exportOrders = asyncHandler(
 
     const csvContent = [
       csvHeaders.join(","),
-      ...csvRows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
+      ...csvRows.map((row: any[]) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",")),
     ].join("\n");
 
     res.setHeader("Content-Type", "text/csv");
@@ -705,5 +712,190 @@ export const exportOrders = asyncHandler(
       `attachment; filename=orders_${Date.now()}.csv`
     );
     res.send(csvContent);
+  }
+);
+
+const ADMIN_EDITABLE_PAYMENT_METHODS = ["COD", "Online"];
+const ADMIN_EDITABLE_PAYMENT_STATUSES = ["Pending", "Paid", "Failed", "Refunded"];
+
+const toMoney = (value: unknown, field: string): number => {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new Error(`${field} must be a non-negative number`);
+  }
+  return Math.round(num * 100) / 100;
+};
+
+/**
+ * Edit order details (customer info, address, payment, charges, notes, items).
+ * Status changes go through updateOrderStatus so notifications/commissions fire.
+ */
+export const updateOrder = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const {
+      customerName,
+      customerEmail,
+      customerPhone,
+      deliveryAddress,
+      paymentMethod,
+      paymentStatus,
+      shipping,
+      platformFee,
+      discount,
+      tax,
+      adminNotes,
+      deliveryInstructions,
+      items,
+    } = req.body;
+
+    const order = await Order.findById(id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    if (paymentMethod !== undefined && !ADMIN_EDITABLE_PAYMENT_METHODS.includes(paymentMethod)) {
+      return res.status(400).json({
+        success: false,
+        message: `Payment method must be one of: ${ADMIN_EDITABLE_PAYMENT_METHODS.join(", ")}`,
+      });
+    }
+    if (paymentStatus !== undefined && !ADMIN_EDITABLE_PAYMENT_STATUSES.includes(paymentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: `Payment status must be one of: ${ADMIN_EDITABLE_PAYMENT_STATUSES.join(", ")}`,
+      });
+    }
+
+    // Validate item edits up front: [{ _id, quantity, unitPrice }]. Quantity 0 removes the item.
+    const itemEdits: Array<{ _id: string; quantity: number; unitPrice?: number }> = [];
+    try {
+      if (Array.isArray(items)) {
+        const orderItemIds = order.items.map((itemId: any) => itemId.toString());
+        for (const edit of items) {
+          if (!edit?._id || !orderItemIds.includes(String(edit._id))) {
+            throw new Error("Invalid order item");
+          }
+          const quantity = Number(edit.quantity);
+          if (!Number.isInteger(quantity) || quantity < 0) {
+            throw new Error("Quantity must be a whole number");
+          }
+          itemEdits.push({
+            _id: String(edit._id),
+            quantity,
+            unitPrice: edit.unitPrice !== undefined ? toMoney(edit.unitPrice, "Unit price") : undefined,
+          });
+        }
+        const removedIds = new Set(itemEdits.filter((e) => e.quantity === 0).map((e) => e._id));
+        if (orderItemIds.every((itemId: string) => removedIds.has(itemId))) {
+          throw new Error("An order must have at least one item. Delete the order instead.");
+        }
+      }
+
+      if (shipping !== undefined) order.shipping = toMoney(shipping, "Delivery charge");
+      if (platformFee !== undefined) order.platformFee = toMoney(platformFee, "Platform fee");
+      if (discount !== undefined) order.discount = toMoney(discount, "Discount");
+      if (tax !== undefined) order.tax = toMoney(tax, "Tax");
+    } catch (validationError: any) {
+      return res.status(400).json({ success: false, message: validationError.message });
+    }
+
+    if (customerName !== undefined) order.customerName = String(customerName).trim();
+    if (customerEmail !== undefined) order.customerEmail = String(customerEmail).trim();
+    if (customerPhone !== undefined) order.customerPhone = String(customerPhone).trim();
+
+    if (deliveryAddress && typeof deliveryAddress === "object") {
+      const fields = ["address", "city", "state", "pincode", "landmark"] as const;
+      fields.forEach((field) => {
+        if (deliveryAddress[field] !== undefined) {
+          (order.deliveryAddress as any)[field] = String(deliveryAddress[field]).trim();
+        }
+      });
+      order.markModified("deliveryAddress");
+    }
+
+    if (paymentMethod !== undefined) order.paymentMethod = paymentMethod;
+    if (paymentStatus !== undefined) order.paymentStatus = paymentStatus;
+    if (adminNotes !== undefined) order.adminNotes = String(adminNotes);
+    if (deliveryInstructions !== undefined) order.deliveryInstructions = String(deliveryInstructions);
+
+    for (const edit of itemEdits) {
+      if (edit.quantity === 0) {
+        await OrderItem.findByIdAndDelete(edit._id);
+        order.items = order.items.filter((itemId: any) => itemId.toString() !== edit._id) as any;
+        continue;
+      }
+      const orderItem = await OrderItem.findById(edit._id);
+      if (!orderItem) continue;
+      orderItem.quantity = edit.quantity;
+      if (edit.unitPrice !== undefined) orderItem.unitPrice = edit.unitPrice;
+      orderItem.total = Math.round(orderItem.unitPrice * orderItem.quantity * 100) / 100;
+      await orderItem.save();
+    }
+
+    // Recalculate totals from the current items
+    const currentItems = await OrderItem.find({ _id: { $in: order.items } }).select("total");
+    const subtotal = currentItems.reduce((sum, item) => sum + (item.total || 0), 0);
+    order.subtotal = Math.round(subtotal * 100) / 100;
+    const total =
+      order.subtotal +
+      (order.tax || 0) +
+      (order.shipping || 0) +
+      (order.platformFee || 0) +
+      (order.tipAmount || 0) -
+      (order.discount || 0);
+    order.total = Math.max(0, Math.round(total * 100) / 100);
+
+    await order.save();
+
+    const updatedOrder = await Order.findById(id)
+      .populate("customer", "name email phone")
+      .populate("deliveryBoy", "name mobile email")
+      .populate({
+        path: "items",
+        populate: [
+          { path: "product", select: "productName mainImage" },
+          { path: "seller", select: "sellerName storeName" },
+        ],
+      });
+
+    const [orderWithMode] = await attachPaymentMode([updatedOrder!]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Order updated successfully",
+      data: orderWithMode,
+    });
+  }
+);
+
+/**
+ * Permanently delete an order with its items, delivery assignments, returns
+ * and unpaid COD payment requests. Financial ledgers (payments, commissions,
+ * wallet transactions, delivery cash) are kept for accounting.
+ */
+export const deleteOrder = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    const order = await Order.findById(id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    await Promise.all([
+      OrderItem.deleteMany({ order: order._id }),
+      DeliveryAssignment.deleteMany({ order: order._id }),
+      Return.deleteMany({ order: order._id }),
+      CodPayment.deleteMany({ order: order._id, status: { $in: ["Pending", "Failed", "Expired"] } }),
+    ]);
+    await Order.findByIdAndDelete(order._id);
+
+    console.log(`[Admin] Order ${order.orderNumber} deleted by ${req.user?.userId}`);
+
+    return res.status(200).json({
+      success: true,
+      message: `Order ${order.orderNumber} deleted successfully`,
+    });
   }
 );

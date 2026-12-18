@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getTheme } from '../../../utils/themes';
 import { useLocation } from '../../../hooks/useLocation';
 import { useThemeContext } from '../../../context/ThemeContext';
-import { appConfig } from '../../../services/configService';
+import { useAppSettings } from '../../../context/AppSettingsContext';
 import { getCategories } from '../../../services/api/customerProductService';
 import { Category } from '../../../types/domain';
 import { getHeaderCategoriesPublic } from '../../../services/api/headerCategoryService';
@@ -74,6 +74,7 @@ export default function HomeHero({ activeTab = 'all', onTabChange, homeBanner }:
     fetchHeaderCategories();
   }, []);
   const navigate = useNavigate();
+  const { estimatedDeliveryTime } = useAppSettings();
   const { location: userLocation, setIsLocationModalOpen } = useLocation();
   const heroRef = useRef<HTMLDivElement>(null);
   const topSectionRef = useRef<HTMLDivElement>(null);
@@ -353,7 +354,7 @@ export default function HomeHero({ activeTab = 'all', onTabChange, homeBanner }:
               {/* Service name - small, dark */}
               <div className="text-neutral-800 font-medium text-[10px] md:text-xs mb-0 leading-tight">BarodaMart Quick Commerce</div>
               {/* Delivery time - large, bold, dark grey/black */}
-              <div className="text-neutral-900 font-extrabold text-2xl md:text-xl mb-0 md:mb-0.5 leading-tight">{appConfig.estimatedDeliveryTime}</div>
+              <div className="text-neutral-900 font-extrabold text-2xl md:text-xl mb-0 md:mb-0.5 leading-tight">{estimatedDeliveryTime}</div>
               {/* Location with dropdown indicator - only show if location is provided */}
               {locationDisplayText && (
                 <div 

@@ -5,6 +5,7 @@ import FloatingCartPill from './FloatingCartPill';
 import { useLocation as useLocationContext } from '../hooks/useLocation';
 import LocationPermissionRequest from './LocationPermissionRequest';
 import { useThemeContext } from '../context/ThemeContext';
+import { useAppSettings } from '../context/AppSettingsContext';
 import api from '../services/api/config';
 import { apiCache } from '../utils/apiCache';
 
@@ -23,6 +24,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { isLocationEnabled, isLocationLoading, location: userLocation, isLocationModalOpen, setIsLocationModalOpen } = useLocationContext();
   const [showLocationRequest, setShowLocationRequest] = useState(false);
   const { currentTheme } = useThemeContext();
+  const { estimatedDeliveryTime } = useAppSettings();
   const [isLocationPopupEnabled, setIsLocationPopupEnabled] = useState(true);
 
   const isActive = (path: string) => location.pathname === path;
@@ -302,7 +304,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <header className="sticky top-0 z-50 bg-white shadow-sm md:shadow-md md:top-[60px]">
               {/* Delivery info line */}
               <div className="px-4 md:px-6 lg:px-8 py-1.5 bg-green-50 text-xs text-green-700 text-center">
-                Delivering in 10–15 mins
+                Delivering in {estimatedDeliveryTime}
               </div>
 
               {/* Location line - only show if user has provided location */}

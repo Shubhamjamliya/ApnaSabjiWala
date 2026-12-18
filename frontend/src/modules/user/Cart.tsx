@@ -1,11 +1,13 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useAppSettings } from '../../context/AppSettingsContext';
 import Button from '../../components/ui/button';
 import { appConfig } from '../../services/configService';
 import { calculateProductPrice } from '../../utils/priceUtils';
 
 export default function Cart() {
   const { cart, updateQuantity, removeFromCart, clearCart } = useCart();
+  const { estimatedDeliveryTime } = useAppSettings();
   const navigate = useNavigate();
 
   const deliveryFee = cart.total >= appConfig.freeDeliveryThreshold ? 0 : appConfig.deliveryFee;
@@ -46,7 +48,7 @@ export default function Cart() {
             </button>
           )}
         </div>
-        <p className="text-xs md:text-sm text-neutral-600">Delivered in {appConfig.estimatedDeliveryTime}</p>
+        <p className="text-xs md:text-sm text-neutral-600">Delivered in {estimatedDeliveryTime}</p>
       </div>
 
       {/* Cart Items */}

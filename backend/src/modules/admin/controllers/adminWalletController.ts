@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import Commission from '../../../models/Commission';
 import WalletTransaction from '../../../models/WalletTransaction';
 import WithdrawRequest from '../../../models/WithdrawRequest';
+import Seller from '../../../models/Seller';
+import Delivery from '../../../models/Delivery';
 import { asyncHandler } from '../../../utils/asyncHandler';
 import { approveWithdrawal, rejectWithdrawal, completeWithdrawal } from './adminWithdrawalController';
 
@@ -425,3 +427,136 @@ export const addDeliveryFundTransfer = asyncHandler(async (req: Request, res: Re
     }
 });
 
+
+/**
+ * Net effect a wallet transaction has on the user's balance.
+ * Completed credits add to the balance; pending/completed debits are deducted
+ * up front (withdrawal holds); failed transactions have no effect.
+ */
+const balanceEffect = (t: { type: string; status: string; amount: number }): number => {
+    if (t.type === 'Credit') return t.status === 'Completed' ? t.amount : 0;
+    return t.status === 'Failed' ? 0 : -t.amount;
+};
+
+const adjustUserBalance = async (userType: string, userId: any, delta: number) => {
+    if (!delta || !userId) return;
+    const Model: any = userType === 'SELLER' ? Seller : Delivery;
+    await Model.findByIdAndUpdate(userId, { $inc: { balance: Math.round(delta * 100) / 100 } });
+};
+
+/**
+ * Edit a wallet transaction; the user's wallet balance is adjusted by the difference.
+ */
+export const updateWalletTransaction = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { amount, type, description, status } = req.body;
+
+    const transaction: any = await WalletTransaction.findById(id);
+    if (!transaction) {
+        return res.status(404).json({ success: false, message: 'Transaction not found' });
+    }
+
+    const next = {
+        amount: amount !== undefined ? Number(amount) : transaction.amount,
+        type: type !== undefined ? type : transaction.type,
+        status: status !== undefined ? status : transaction.status,
+    };
+
+    if (!Number.isFinite(next.amount) || next.amount < 0) {
+        return res.status(400).json({ success: false, message: 'Amount must be a non-negative number' });
+    }
+    if (!['Credit', 'Debit'].includes(next.type)) {
+        return res.status(400).json({ success: false, message: 'Type must be Credit or Debit' });
+    }
+    if (!['Completed', 'Pending', 'Failed'].includes(next.status)) {
+        return res.status(400).json({ success: false, message: 'Status must be Completed, Pending or Failed' });
+    }
+
+    const delta = balanceEffect(next) - balanceEffect(transaction);
+
+    transaction.amount = Math.round(next.amount * 100) / 100;
+    transaction.type = next.type;
+    transaction.status = next.status;
+    if (description !== undefined && String(description).trim()) {
+        transaction.description = String(description).trim();
+    }
+    await transaction.save();
+    await adjustUserBalance(transaction.userType, transaction.userId, delta);
+
+    return res.status(200).json({
+        success: true,
+        message: 'Transaction updated successfully',
+        data: { _id: transaction._id, balanceAdjustment: delta },
+    });
+});
+
+/**
+ * Delete a wallet transaction and reverse its effect on the user's balance.
+ */
+export const deleteWalletTransaction = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    const transaction: any = await WalletTransaction.findById(id);
+    if (!transaction) {
+        return res.status(404).json({ success: false, message: 'Transaction not found' });
+    }
+
+    const delta = -balanceEffect(transaction);
+    await WalletTransaction.findByIdAndDelete(id);
+    await adjustUserBalance(transaction.userType, transaction.userId, delta);
+
+    return res.status(200).json({
+        success: true,
+        message: 'Transaction deleted successfully',
+        data: { balanceAdjustment: delta },
+    });
+});
+
+/**
+ * Edit an admin earning (commission record). Dashboard totals are computed
+ * from these records, so they update automatically.
+ */
+export const updateAdminEarning = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { amount, status } = req.body;
+
+    const commission = await Commission.findById(id);
+    if (!commission) {
+        return res.status(404).json({ success: false, message: 'Earning record not found' });
+    }
+
+    if (amount !== undefined) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value < 0) {
+            return res.status(400).json({ success: false, message: 'Amount must be a non-negative number' });
+        }
+        commission.commissionAmount = Math.round(value * 100) / 100;
+    }
+    if (status !== undefined) {
+        if (!['Pending', 'Paid', 'Cancelled'].includes(status)) {
+            return res.status(400).json({ success: false, message: 'Status must be Pending, Paid or Cancelled' });
+        }
+        commission.status = status;
+    }
+    await commission.save();
+
+    return res.status(200).json({
+        success: true,
+        message: 'Earning updated successfully',
+        data: { id: commission._id, amount: commission.commissionAmount, status: commission.status },
+    });
+});
+
+/**
+ * Delete an admin earning (commission record).
+ */
+export const deleteAdminEarning = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    const commission = await Commission.findByIdAndDelete(id);
+    if (!commission) {
+        return res.status(404).json({ success: false, message: 'Earning record not found' });
+    }
+
+    return res.status(200).json({ success: true, message: 'Earning deleted successfully' });
+});
