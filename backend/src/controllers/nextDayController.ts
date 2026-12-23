@@ -5,24 +5,35 @@ import SubCategory from "../models/SubCategory";
 import Customer from "../models/Customer";
 import NextDayOrder from "../models/NextDayOrder";
 import DeliverySlot from "../models/DeliverySlot";
+import Address from "../models/Address";
+import { getTomorrowComparePrice, getTomorrowPrice } from "../utils/nextDayPricing";
+import { isOnlinePaymentEnabled, ONLINE_PAYMENT_DISABLED_MESSAGE } from "../utils/paymentSettings";
 
 // Hardcoded for now, can be moved to AppSettings later
 const CUT_OFF_TIME_HOUR = 21; // 9 PM
 const CUT_OFF_TIME_MINUTE = 30; // 30 Minutes
 
+// Cut-off and "tomorrow" are always Indian time, whatever timezone the server runs in
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Read the result with getUTC* methods to get IST clock values
+const getIstClock = (): Date => new Date(Date.now() + IST_OFFSET_MS);
+
 const isBookingOpen = (): boolean => {
-  const now = new Date();
-  const cutOff = new Date();
-  cutOff.setHours(CUT_OFF_TIME_HOUR, CUT_OFF_TIME_MINUTE, 0, 0);
-  return now < cutOff;
+  const now = getIstClock();
+  return (
+    now.getUTCHours() * 60 + now.getUTCMinutes() <
+    CUT_OFF_TIME_HOUR * 60 + CUT_OFF_TIME_MINUTE
+  );
 };
 
+// Midnight IST at the start of tomorrow
 const getTomorrowDate = (): Date => {
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  tomorrow.setHours(0, 0, 0, 0); // Normalize to midnight
-  return tomorrow;
+  const now = getIstClock();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - IST_OFFSET_MS
+  );
 };
 
 // --- CLIENT APIS ---
@@ -39,8 +50,7 @@ export const getNextDaySlots = async (_req: Request, res: Response) => {
     }
 
     const tomorrow = getTomorrowDate();
-    const nextDay = new Date(tomorrow);
-    nextDay.setDate(tomorrow.getDate() + 1);
+    const nextDay = new Date(tomorrow.getTime() + DAY_MS);
 
     let slots = await DeliverySlot.find({
       date: { $gte: tomorrow, $lt: nextDay },
@@ -91,12 +101,12 @@ export const getNextDayProducts = async (_req: Request, res: Response) => {
       "nextDay.enabled": true,
       publish: true, // Should still be published globally? Assuming yes
       status: "Active",
-    }).select("productName productImages price mainImage nextDay unit"); // Select relevant fields
+    }).select("productName galleryImages price discPrice compareAtPrice mainImage nextDay variations"); // Select relevant fields
 
     // Map to simplified structure for frontend card
     const mappedProducts = products.map((p) => {
-      // Fallback to regular price if nextDay price not set
-      const price = p.nextDay?.price || p.price;
+      const firstVariation = p.variations?.[0];
+      const price = getTomorrowPrice(p, firstVariation);
       const stock = p.nextDay?.stock || 0;
 
       return {
@@ -104,7 +114,7 @@ export const getNextDayProducts = async (_req: Request, res: Response) => {
         name: p.productName,
         image: p.mainImage || (p.galleryImages && p.galleryImages[0]) || "",
         price: price,
-        originalPrice: p.price, // For comparison if needed
+        originalPrice: getTomorrowComparePrice(p, firstVariation),
         stock: stock,
         maxQuantity: 10, // Default max per user?
       };
@@ -148,12 +158,19 @@ export const getNextDayContent = async (_req: Request, res: Response) => {
       if (catProducts.length === 0) return null;
 
       const mappedProducts = catProducts.map(p => {
-        const sellingPrice = p.nextDay?.price || p.discPrice || p.price;
-        const mrpPrice = p.compareAtPrice || p.price;
+        const sellingPrice = getTomorrowPrice(p, p.variations?.[0]);
+        const mrpPrice = getTomorrowComparePrice(p, p.variations?.[0]);
+        // The app prices a card from its variations, so they must carry tomorrow's price
+        const variations = (p.variations || []).map((v: any) => ({
+          ...v,
+          price: getTomorrowComparePrice(p, v),
+          discPrice: getTomorrowPrice(p, v),
+        }));
         const stock = p.nextDay?.stock !== undefined ? p.nextDay.stock : p.stock;
 
         return {
           ...p,
+          variations,
           _id: p._id,
           id: p._id,
           productName: p.productName,
@@ -202,19 +219,31 @@ export const placeNextDayOrder = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: "Booking closed for tomorrow" });
     }
 
-    const { items, slotId, paymentMethod } = req.body;
+    const { items, slotId, paymentMethod = "COD", expectedTotal } = req.body;
     const customerId = (req as any).user?.userId;
 
     if (!customerId) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 
-    if (!items || items.length === 0) {
+    if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Cart is empty" });
     }
 
-    const slot = await DeliverySlot.findById(slotId);
-    if (!slot) return res.status(400).json({ success: false, message: "Invalid slot" });
+    if (!["COD", "Online"].includes(paymentMethod)) {
+      return res.status(400).json({ success: false, message: "Invalid payment method" });
+    }
+    if (paymentMethod === "Online" && !(await isOnlinePaymentEnabled())) {
+      return res.status(400).json({ success: false, message: ONLINE_PAYMENT_DISABLED_MESSAGE });
+    }
+
+    const tomorrow = getTomorrowDate();
+    const slot = await DeliverySlot.findOne({
+      _id: slotId,
+      isActive: true,
+      date: { $gte: tomorrow, $lt: new Date(tomorrow.getTime() + DAY_MS) },
+    });
+    if (!slot) return res.status(400).json({ success: false, message: "Please select a valid delivery slot" });
 
     if (slot.bookedCount >= slot.maxCapacity) {
       return res.status(400).json({ success: false, message: "Slot is full" });
@@ -222,8 +251,20 @@ export const placeNextDayOrder = async (req: Request, res: Response) => {
 
     // Load customer
     const customer = await Customer.findById(customerId);
-    if (!customer) {
+    if (!customer || customer.status === "Deleted") {
       return res.status(404).json({ success: false, message: "Customer not found" });
+    }
+
+    // Deliver to the default saved address, like checkout does
+    const savedAddress = await Address.findOne({ customer: customerId })
+      .sort({ isDefault: -1, createdAt: -1 })
+      .lean();
+    const deliveryAddress: any = savedAddress || customer.location;
+    if (!deliveryAddress?.address || !deliveryAddress?.city || !deliveryAddress?.pincode) {
+      return res.status(400).json({
+        success: false,
+        message: "Please add a delivery address before booking for tomorrow",
+      });
     }
 
     let subtotal = 0;
@@ -231,11 +272,38 @@ export const placeNextDayOrder = async (req: Request, res: Response) => {
     const sellers = new Set<string>();
 
     for (const item of items) {
-      const product: any = await Product.findById(item.product).lean();
-      if (!product) continue;
+      const quantity = Number(item.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        return res.status(400).json({ success: false, message: "Invalid item quantity" });
+      }
 
-      const price = item.price || product.price;
-      subtotal += price * item.quantity;
+      const product: any = await Product.findOne({
+        _id: item.product,
+        "nextDay.enabled": true,
+        status: "Active",
+        publish: true,
+      }).lean();
+      if (!product) {
+        return res.status(400).json({
+          success: false,
+          message: "An item in your cart is no longer available for tomorrow",
+        });
+      }
+
+      const variations = product.variations || [];
+      const variation = item.variantId
+        ? variations.find((v: any) => String(v._id) === String(item.variantId))
+        : variations[0];
+      if (variations.length > 0 && !variation) {
+        return res.status(400).json({
+          success: false,
+          message: `The selected option of "${product.productName}" is no longer available`,
+        });
+      }
+
+      // Always price on the server; never trust the amount sent by the app
+      const price = getTomorrowPrice(product, variation);
+      subtotal += price * quantity;
 
       const sellerId = product.seller || product.sellerId || (product as any).shopId; // Ensure seller ref is populated correctly later
       if (sellerId) sellers.add(sellerId.toString());
@@ -243,12 +311,20 @@ export const placeNextDayOrder = async (req: Request, res: Response) => {
       orderItems.push({
         product: product._id,
         productName: product.productName,
-        image: product.mainImage,
+        image: product.mainImage || product.galleryImages?.[0] || "",
         price: price,
-        quantity: item.quantity,
+        quantity,
         unit: product.unit,
-        pack: product.pack,
+        pack: variation?.value || product.pack,
         seller: sellerId
+      });
+    }
+
+    // Prices may have changed since the page was loaded
+    if (expectedTotal !== undefined && Math.abs(Number(expectedTotal) - subtotal) > 0.01) {
+      return res.status(409).json({
+        success: false,
+        message: "Prices have changed. Please review your items and try again.",
       });
     }
 
@@ -262,11 +338,11 @@ export const placeNextDayOrder = async (req: Request, res: Response) => {
       customerName: customer.name,
       customerPhone: customer.phone,
       address: {
-        address: customer.location?.address || "N/A",
-        city: customer.location?.city || "N/A",
-        pincode: customer.location?.pincode || "123456",
-        latitude: customer.location?.latitude,
-        longitude: customer.location?.longitude
+        address: deliveryAddress.address,
+        city: deliveryAddress.city,
+        pincode: deliveryAddress.pincode,
+        latitude: deliveryAddress.latitude,
+        longitude: deliveryAddress.longitude
       },
       slot: slot._id,
       deliveryDate: slot.date,
@@ -275,7 +351,7 @@ export const placeNextDayOrder = async (req: Request, res: Response) => {
       subtotal: subtotal,
       total: subtotal, // Add delivery charges if needed later
       status: "Pending",
-      paymentMethod: paymentMethod || "COD",
+      paymentMethod,
       paymentStatus: "Pending",
       sellers: Array.from(sellers)
     });
@@ -294,6 +370,24 @@ export const placeNextDayOrder = async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error("placeNextDayOrder error:", error);
     return res.status(500).json({ success: false, message: error.message, stack: error.stack });
+  }
+};
+
+// Customer's own bookings. Abandoned online payments are left out.
+export const getMyNextDayOrders = async (req: Request, res: Response) => {
+  try {
+    const orders = await NextDayOrder.find({
+      customer: (req as any).user?.userId,
+      $or: [{ paymentMethod: { $ne: "Online" } }, { paymentStatus: "Paid" }],
+    })
+      .select("orderNumber items deliveryDate timeRange status total paymentMethod paymentStatus address createdAt")
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean();
+
+    return res.json({ success: true, data: orders });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 

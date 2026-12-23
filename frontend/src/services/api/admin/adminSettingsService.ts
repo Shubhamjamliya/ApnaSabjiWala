@@ -187,6 +187,19 @@ export const updateAppSettings = async (
   return response.data;
 };
 
+/**
+ * Turn Razorpay (online payment) on or off for customers
+ */
+export const updateRazorpayStatus = async (
+  enabled: boolean
+): Promise<ApiResponse<{ enabled: boolean }>> => {
+  const response = await api.put<ApiResponse<{ enabled: boolean }>>(
+    "/admin/settings/razorpay",
+    { enabled }
+  );
+  return response.data;
+};
+
 export const updateNeedHelpSettings = async (
   needHelpSettings: NeedHelpSettings
 ): Promise<ApiResponse<NeedHelpSettings>> => {

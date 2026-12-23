@@ -19,7 +19,7 @@ export const getAllCustomers = asyncHandler(
 
     const query: any = {};
 
-    if (status) query.status = status;
+    query.status = status || { $ne: "Deleted" };
     if (search) {
       query.$or = [
         { name: { $regex: search as string, $options: "i" } },
@@ -31,6 +31,7 @@ export const getAllCustomers = asyncHandler(
 
     const sort: any = {};
     sort[sortBy as string] = sortOrder === "asc" ? 1 : -1;
+    if (!sort._id) sort._id = 1; // stable order across pages
 
     const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
 
@@ -44,31 +45,31 @@ export const getAllCustomers = asyncHandler(
     ]);
 
     // Dynamically calculate total orders and total spent for each customer
-    const customersWithStats = await Promise.all(
-      customers.map(async (customer: any) => {
-        const stats = await Order.aggregate([
-          { 
-            $match: { 
-              customer: customer._id,
-              status: { $nin: ["Cancelled", "Cancelled by Seller", "Rejected", "Returned"] }
-            } 
-          },
-          {
-            $group: {
-              _id: null,
-              totalOrders: { $sum: 1 },
-              totalSpent: { $sum: "$total" },
-            },
-          },
-        ]);
+    const stats = await Order.aggregate([
+      {
+        $match: {
+          customer: { $in: customers.map((customer: any) => customer._id) },
+          status: { $nin: ["Cancelled", "Cancelled by Seller", "Rejected", "Returned"] },
+        },
+      },
+      {
+        $group: {
+          _id: "$customer",
+          totalOrders: { $sum: 1 },
+          totalSpent: { $sum: "$total" },
+        },
+      },
+    ]);
+    const statsByCustomer = new Map(stats.map((s: any) => [String(s._id), s]));
 
-        return {
-          ...customer,
-          totalOrders: stats[0]?.totalOrders || 0,
-          totalSpent: stats[0]?.totalSpent || 0,
-        };
-      })
-    );
+    const customersWithStats = customers.map((customer: any) => {
+      const customerStats = statsByCustomer.get(String(customer._id));
+      return {
+        ...customer,
+        totalOrders: customerStats?.totalOrders || 0,
+        totalSpent: customerStats?.totalSpent || 0,
+      };
+    });
 
     return res.status(200).json({
       success: true,
@@ -140,6 +141,109 @@ export const updateCustomerStatus = asyncHandler(
       success: true,
       message: "Customer status updated successfully",
       data: customer,
+    });
+  }
+);
+
+/**
+ * Update customer details (name, email, phone)
+ */
+export const updateCustomer = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { name, email, phone } = req.body;
+
+    const customer = await Customer.findById(id);
+    if (!customer || customer.status === "Deleted") {
+      return res.status(404).json({
+        success: false,
+        message: "Customer not found",
+      });
+    }
+
+    if (name !== undefined) {
+      const newName = String(name).trim();
+      if (!newName) {
+        return res.status(400).json({ success: false, message: "Name is required" });
+      }
+      customer.name = newName;
+    }
+
+    if (email !== undefined) {
+      const newEmail = String(email || "").trim().toLowerCase();
+      if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+        return res.status(400).json({ success: false, message: "Enter a valid email address" });
+      }
+      if (newEmail && (await Customer.exists({ email: newEmail, _id: { $ne: id } }))) {
+        return res.status(409).json({
+          success: false,
+          message: "Email already in use by another customer",
+        });
+      }
+      customer.email = newEmail || undefined;
+    }
+
+    if (phone !== undefined) {
+      const newPhone = String(phone).trim();
+      if (!/^[0-9]{10}$/.test(newPhone)) {
+        return res.status(400).json({ success: false, message: "Phone number must be 10 digits" });
+      }
+      if (await Customer.exists({ phone: newPhone, _id: { $ne: id } })) {
+        return res.status(409).json({
+          success: false,
+          message: "Phone number already in use by another customer",
+        });
+      }
+      // The placeholder email is derived from the phone. Keep it in step so the old
+      // number can be registered again without an email clash.
+      if (customer.email === `${customer.phone}@barodamart.temp`) {
+        customer.email = `${newPhone}@barodamart.temp`;
+      }
+      customer.phone = newPhone;
+    }
+
+    await customer.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Customer updated successfully",
+      data: customer,
+    });
+  }
+);
+
+/**
+ * Delete customer. The record is kept (without contact details) because orders and
+ * payments refer to it; the phone and email become free to register again.
+ */
+export const deleteCustomer = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    // updateOne skips the 10-digit phone validator on purpose
+    const result = await Customer.updateOne(
+      { _id: id, status: { $ne: "Deleted" } },
+      {
+        $set: {
+          status: "Deleted",
+          phone: `deleted_${id}`,
+          fcmTokens: [],
+          fcmTokenMobile: [],
+        },
+        $unset: { email: 1 },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Customer not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Customer deleted successfully",
     });
   }
 );

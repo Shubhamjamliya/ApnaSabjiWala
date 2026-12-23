@@ -42,6 +42,7 @@ export interface IProduct extends Document {
     value: string;
     price?: number;
     discPrice?: number;
+    nextDayPrice?: number; // Price when ordered for tomorrow's delivery
     stock?: number;
     sku?: string;
     status?: string;
@@ -214,6 +215,7 @@ const ProductSchema = new Schema<IProduct>(
           value: String,
           price: Number,
           discPrice: { type: Number, default: 0 },
+          nextDayPrice: { type: Number, min: 0 },
           stock: Number,
           status: {
             type: String,

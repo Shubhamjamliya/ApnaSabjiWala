@@ -4,6 +4,9 @@ import {
   type Customer,
 } from "../../../services/api/admin/adminCustomerService";
 import { useAuth } from "../../../context/AuthContext";
+import { useToast } from "../../../context/ToastContext";
+import { exportCustomersCsv } from "../../../utils/exportCustomers";
+import CustomerActions from "../components/CustomerActions";
 
 type SortField =
   | "id"
@@ -18,6 +21,11 @@ type SortDirection = "asc" | "desc";
 
 export default function AdminManageCustomer() {
   const { isAuthenticated, token } = useAuth();
+  const { showToast } = useToast();
+  const [exporting, setExporting] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCustomers, setTotalCustomers] = useState(0);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [dateRange, setDateRange] = useState("");
   const [statusFilter, setStatusFilter] = useState<"Active" | "Inactive" | undefined>(
@@ -64,6 +72,8 @@ export default function AdminManageCustomer() {
         const response = await getAllCustomers(params);
         if (response.success) {
           setCustomers(response.data);
+          setTotalPages(Math.max(1, response.pagination?.pages ?? 1));
+          setTotalCustomers(response.pagination?.total ?? response.data.length);
         }
       } catch (err) {
         console.error("Error fetching customers:", err);
@@ -91,6 +101,7 @@ export default function AdminManageCustomer() {
     entriesPerPage,
     statusFilter,
     searchQuery,
+    refreshKey,
   ]);
 
   const handleSort = (field: SortField) => {
@@ -165,60 +176,24 @@ export default function AdminManageCustomer() {
     return filtered;
   }, [customers, sortField, sortDirection]);
 
-  const totalPages = Math.ceil(
-    filteredAndSortedCustomers.length / Number(entriesPerPage)
-  );
+  // The backend already returns just the current page
+  const displayedCustomers = filteredAndSortedCustomers;
   const startIndex = (currentPage - 1) * Number(entriesPerPage);
-  const endIndex = startIndex + Number(entriesPerPage);
-  const displayedCustomers = filteredAndSortedCustomers.slice(
-    startIndex,
-    endIndex
-  );
 
-  const handleExport = () => {
-    const headers = [
-      "ID",
-      "Name",
-      "Email",
-      "Phone",
-      "Registration Date",
-      "Status",
-      "Ref Code",
-      "Wallet Amount",
-      "Total Orders",
-      "Total Spent",
-    ];
-    const csvContent = [
-      headers.join(","),
-      ...filteredAndSortedCustomers.map((customer) =>
-        [
-          customer._id.slice(-6),
-          customer.name,
-          customer.email,
-          customer.phone,
-          customer.registrationDate
-            ? new Date(customer.registrationDate).toLocaleString()
-            : "",
-          customer.status,
-          customer.refCode,
-          customer.totalOrders,
-          customer.totalSpent.toFixed(2),
-        ].join(",")
-      ),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `customers_${new Date().toISOString().split("T")[0]}.csv`
-    );
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleExport = async () => {
+    try {
+      setExporting(true);
+      const count = await exportCustomersCsv({
+        search: searchQuery || undefined,
+        status: statusFilter,
+      });
+      showToast(`${count} customers exported`, "success");
+    } catch (err: any) {
+      console.error("Error exporting customers:", err);
+      showToast(err.response?.data?.message || "Failed to export customers", "error");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const SortIcon = ({ field }: { field: SortField }) => (
@@ -299,8 +274,9 @@ export default function AdminManageCustomer() {
               <div className="flex items-end">
                 <button
                   onClick={handleExport}
+                  disabled={exporting}
                   className="w-full bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2">
-                  Export
+                  {exporting ? "Exporting..." : "Export"}
                   <svg
                     width="14"
                     height="14"
@@ -480,20 +456,21 @@ export default function AdminManageCustomer() {
                               <circle cx="12" cy="12" r="3"></circle>
                             </svg>
                           </button>
-                          <button
-                            className="p-1.5 bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
-                            title="Edit">
-                            <svg
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2">
-                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                            </svg>
-                          </button>
+                          <CustomerActions
+                            customer={customer}
+                            onUpdated={(changes) =>
+                              setCustomers((prev) =>
+                                prev.map((c) =>
+                                  c._id === customer._id ? { ...c, ...changes } : c
+                                )
+                              )
+                            }
+                            onDeleted={() => {
+                              // Step back if that was the last customer on this page
+                              if (customers.length === 1 && currentPage > 1) setCurrentPage(currentPage - 1);
+                              else setRefreshKey((key) => key + 1);
+                            }}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -506,9 +483,8 @@ export default function AdminManageCustomer() {
           {/* Pagination */}
           <div className="px-4 sm:px-6 py-3 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0">
             <div className="text-xs sm:text-sm text-neutral-700">
-              Showing {startIndex + 1} to{" "}
-              {Math.min(endIndex, filteredAndSortedCustomers.length)} of{" "}
-              {filteredAndSortedCustomers.length} entries
+              Showing {displayedCustomers.length > 0 ? startIndex + 1 : 0} to{" "}
+              {startIndex + displayedCustomers.length} of {totalCustomers} entries
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -535,8 +511,8 @@ export default function AdminManageCustomer() {
                 onClick={() =>
                   setCurrentPage((prev) => Math.min(totalPages, prev + 1))
                 }
-                disabled={currentPage === totalPages}
-                className={`p-2 border border-teal-600 rounded ${currentPage === totalPages
+                disabled={currentPage >= totalPages}
+                className={`p-2 border border-teal-600 rounded ${currentPage >= totalPages
                   ? "text-neutral-400 cursor-not-allowed bg-neutral-50"
                   : "text-teal-600 hover:bg-teal-50"
                   }`}>

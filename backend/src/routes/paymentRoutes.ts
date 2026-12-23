@@ -3,6 +3,7 @@ import { authenticate, requireUserType } from '../middleware/auth';
 import { Request, Response } from 'express';
 import { createRazorpayOrder, capturePayment, handleWebhook } from '../services/paymentService';
 import Order from '../models/Order';
+import { isOnlinePaymentEnabled, ONLINE_PAYMENT_DISABLED_MESSAGE } from '../utils/paymentSettings';
 
 const router = Router();
 
@@ -17,6 +18,13 @@ router.post('/create-order', authenticate, requireUserType('Customer'), async (r
             return res.status(400).json({
                 success: false,
                 message: 'Order ID is required',
+            });
+        }
+
+        if (!(await isOnlinePaymentEnabled())) {
+            return res.status(403).json({
+                success: false,
+                message: ONLINE_PAYMENT_DISABLED_MESSAGE,
             });
         }
 

@@ -185,6 +185,10 @@ export default function SellerAddProduct() {
                   ...variation,
                   title:
                     variation.title || variation.value || variation.name || "",
+                  // Older products kept a single product-wide tomorrow price
+                  nextDayPrice:
+                    variation.nextDayPrice ??
+                    (product.variations.length === 1 ? product.nextDay?.price : undefined),
                   stock: normalizedStock,
                   status:
                     normalizedStock === 0
@@ -393,6 +397,16 @@ export default function SellerAddProduct() {
     setVariations((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const setTomorrowPrice = (index: number, value: string) => {
+    setVariations((prev) =>
+      prev.map((v, i) =>
+        i === index
+          ? { ...v, nextDayPrice: value === "" ? undefined : Number(value) }
+          : v
+      )
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setUploadError("");
@@ -421,6 +435,20 @@ export default function SellerAddProduct() {
       }
       if (!formData.category) {
         setUploadError("Please select a category.");
+        return;
+      }
+    }
+
+    if (formData.nextDayEnabled === "Yes") {
+      const invalid = variations.find(
+        (v) =>
+          v.nextDayPrice !== undefined &&
+          (!(v.nextDayPrice > 0) || v.nextDayPrice >= (v.discPrice || v.price))
+      );
+      if (invalid) {
+        setUploadError(
+          `Tomorrow price for ${invalid.title} must be greater than 0 and less than today's price (₹${invalid.discPrice || invalid.price}).`
+        );
         return;
       }
     }
@@ -492,7 +520,10 @@ export default function SellerAddProduct() {
         fssaiLicNo: formData.fssaiLicNo || undefined,
         mainImageUrl: mainImageUrl || undefined,
         galleryImageUrls,
-        variations: variations,
+        variations:
+          formData.nextDayEnabled === "Yes"
+            ? variations
+            : variations.map((v) => ({ ...v, nextDayPrice: undefined })),
         variationType: formData.variationType || undefined,
         isShopByStoreOnly: formData.isShopByStoreOnly === "Yes",
         shopId: formData.isShopByStoreOnly === "Yes" && formData.shopId ? formData.shopId : undefined,
@@ -770,6 +801,11 @@ export default function SellerAddProduct() {
                     <option value="No">No</option>
                     <option value="Yes">Yes</option>
                   </select>
+                  {formData.nextDayEnabled === "Yes" && (
+                    <p className="text-xs text-neutral-500 mt-1">
+                      Set the tomorrow price for each variation in the "Added Variations" list below.
+                    </p>
+                  )}
                 </div>
               </div>
               <div>
@@ -919,6 +955,23 @@ export default function SellerAddProduct() {
                               : variation.stock}{" "}
                             | Status: {variation.status}
                           </span>
+                          {formData.nextDayEnabled === "Yes" && (
+                            <label className="flex flex-wrap items-center gap-2 mt-2 text-sm text-neutral-700">
+                              Tomorrow price ₹
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={variation.nextDayPrice ?? ""}
+                                onChange={(e) => setTomorrowPrice(index, e.target.value)}
+                                placeholder={String(variation.discPrice || variation.price)}
+                                className="w-28 px-3 py-1.5 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                              />
+                              <span className="text-xs text-neutral-500">
+                                Today ₹{variation.discPrice || variation.price}. Leave blank to charge the same.
+                              </span>
+                            </label>
+                          )}
                         </div>
                         <button
                           type="button"

@@ -42,6 +42,7 @@ import customerNotificationRoutes from "../modules/customer/routes/notificationR
 import adminPaymentRoutes from "./adminPaymentRoutes";
 import adminReferralRoutes from "./adminReferralRoutes";
 import AppSettings from "../models/AppSettings";
+import { isRazorpayEnabled } from "../utils/paymentSettings";
 
 import {
   createOrder,
@@ -81,6 +82,7 @@ router.get("/app-settings", async (_req, res) => {
         appTerms: settings.appTerms,
         appSupport: settings.appSupport,
         needHelpSettings: settings.needHelpSettings,
+        onlinePaymentEnabled: isRazorpayEnabled(settings),
       }
     });
   } catch (error) {

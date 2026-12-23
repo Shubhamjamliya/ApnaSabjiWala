@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createRazorpayOrder, verifyPayment } from '../services/api/paymentService';
 
 interface RazorpayCheckoutProps {
@@ -26,7 +26,18 @@ const RazorpayCheckout: React.FC<RazorpayCheckoutProps> = ({
     onFailure,
     customerDetails,
 }) => {
+    // Parents pass new callbacks on every render; open the popup only once per order
+    const startedOrderRef = useRef<string | null>(null);
+    const callbacksRef = useRef({ onSuccess, onFailure });
+    callbacksRef.current = { onSuccess, onFailure };
+
     useEffect(() => {
+        if (startedOrderRef.current === orderId) return;
+        startedOrderRef.current = orderId;
+
+        const onSuccess = (paymentId: string) => callbacksRef.current.onSuccess(paymentId);
+        const onFailure = (error: string) => callbacksRef.current.onFailure(error);
+
         // Load Razorpay script if not already loaded
         const loadRazorpayScript = () => {
             return new Promise((resolve) => {
@@ -109,7 +120,7 @@ const RazorpayCheckout: React.FC<RazorpayCheckoutProps> = ({
         };
 
         initiatePayment();
-    }, [orderId, amount, customerDetails, onSuccess, onFailure]);
+    }, [orderId, amount, customerDetails]);
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">

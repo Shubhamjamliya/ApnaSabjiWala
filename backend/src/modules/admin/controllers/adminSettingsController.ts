@@ -60,6 +60,39 @@ export const updateAppSettings = asyncHandler(
   }
 );
 
+/**
+ * Turn Razorpay (online payment) on or off for customers
+ */
+export const updateRazorpayStatus = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { enabled } = req.body;
+
+    if (typeof enabled !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "enabled must be true or false",
+      });
+    }
+
+    await AppSettings.getSettings(); // make sure the settings document exists
+    await AppSettings.updateOne(
+      {},
+      {
+        $set: {
+          "paymentGateways.razorpay.enabled": enabled,
+          updatedBy: req.user?.userId,
+        },
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `Razorpay ${enabled ? "enabled" : "disabled"} successfully`,
+      data: { enabled },
+    });
+  }
+);
+
 const normalizePhoneNumber = (value: unknown): string =>
   typeof value === "string" ? value.trim().replace(/[\s().-]/g, "") : "";
 

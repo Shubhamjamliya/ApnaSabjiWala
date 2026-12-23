@@ -40,7 +40,7 @@ export interface INextDayOrder extends Document {
 const NextDayOrderItemSchema = new Schema({
   product: { type: Schema.Types.ObjectId, ref: "Product", required: true },
   productName: { type: String, required: true },
-  image: { type: String, required: true },
+  image: { type: String, default: "" },
   price: { type: Number, required: true },
   quantity: { type: Number, required: true },
   unit: { type: String },

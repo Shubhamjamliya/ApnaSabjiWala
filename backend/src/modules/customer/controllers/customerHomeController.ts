@@ -349,7 +349,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
       popular: true,
     })
       .limit(12)
-      .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations")
+      .select("productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations")
       .populate("seller", "storeName")
       .lean();
 
@@ -583,7 +583,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
         .populate("productCategoryId", "name icon image color slug")
         .populate({
           path: "featuredProducts",
-          select: "productName mainImage price mrp discount rating reviewsCount pack seller category variations status publish",
+          select: "productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations status publish",
           populate: { path: "seller", select: "storeName" },
         })
         .sort({ order: 1 })
@@ -603,7 +603,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
         .populate("productCategoryId", "name icon image color slug")
         .populate({
           path: "featuredProducts",
-          select: "productName mainImage price mrp discount rating reviewsCount pack seller category variations status publish",
+          select: "productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations status publish",
           populate: { path: "seller", select: "storeName" },
         })
         .sort({ order: 1 })
@@ -628,7 +628,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
             id: p._id.toString(),
             name: p.productName,
             imageUrl: p.mainImage,
-            mrp: p.mrp || p.price,
+            mrp: p.compareAtPrice || p.price,
             categoryId: p.category?.toString(),
             variations: p.variations,
           })),

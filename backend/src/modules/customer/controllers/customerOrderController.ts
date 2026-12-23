@@ -9,6 +9,7 @@ import { calculateDistance } from "../../../utils/locationHelper";
 import { notifySellersOfOrderUpdate } from "../../../services/sellerNotificationService";
 import { generateDeliveryOtp } from "../../../services/deliveryOtpService";
 import AppSettings from "../../../models/AppSettings";
+import { isOnlinePaymentEnabled, ONLINE_PAYMENT_DISABLED_MESSAGE } from "../../../utils/paymentSettings";
 import { getRoadDistances } from "../../../services/mapService";
 import { Server as SocketIOServer } from "socket.io";
 import {
@@ -42,6 +43,14 @@ export const createOrder = async (req: Request, res: Response) => {
             addressLng: address?.longitude,
             paymentMethod,
         });
+
+        if (paymentMethod === "Online" && !(await isOnlinePaymentEnabled())) {
+            if (session) await session.abortTransaction();
+            return res.status(400).json({
+                success: false,
+                message: ONLINE_PAYMENT_DISABLED_MESSAGE,
+            });
+        }
 
         if (!Array.isArray(items) || items.length === 0) {
             if (session) await session.abortTransaction();
@@ -127,7 +136,7 @@ export const createOrder = async (req: Request, res: Response) => {
 
         // Fetch customer details
         const customer = await Customer.findById(userId);
-        if (!customer) {
+        if (!customer || customer.status === "Deleted") {
             if (session) await session.abortTransaction();
             return res.status(404).json({
                 success: false,

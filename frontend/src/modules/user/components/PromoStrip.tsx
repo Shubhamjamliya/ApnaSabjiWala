@@ -197,6 +197,8 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
             productName: productName,
             price: price,
             mrp: mrp,
+            discPrice: product?.discPrice,
+            variations: product?.variations,
             originalPrice: isNaN(originalPrice) ? 999 : originalPrice,
             discountedPrice: isNaN(discountedPrice) ? 499 : discountedPrice,
             imageUrl: imageUrl,
@@ -251,6 +253,8 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
           productName: productName,
           price: price,
           mrp: mrp,
+          discPrice: p.discPrice,
+          variations: p.variations,
           originalPrice: isNaN(originalPrice) ? 999 : originalPrice,
           discountedPrice: isNaN(discountedPrice) ? 499 : discountedPrice,
           imageUrl: imageUrl,
@@ -810,18 +814,20 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
                 ref={priceContainerRef}
                 className="flex flex-col items-center mb-0.5 relative">
                 {/* Original Price - Darker Gray, Smaller Banner */}
-                <div
-                  className="bg-neutral-600 rounded px-1.5 inline-block relative z-10"
-                  style={{
-                    height: "fit-content",
-                    lineHeight: "1",
-                    paddingTop: "2px",
-                    paddingBottom: "2px",
-                  }}>
-                  <span className="text-white text-[8px] font-medium line-through leading-none">
-                    ₹{safeOriginalPrice}
-                  </span>
-                </div>
+                {safeOriginalPrice > safeDiscountedPrice && (
+                  <div
+                    className="bg-neutral-600 rounded px-1.5 inline-block relative z-10"
+                    style={{
+                      height: "fit-content",
+                      lineHeight: "1",
+                      paddingTop: "2px",
+                      paddingBottom: "2px",
+                    }}>
+                    <span className="text-white text-[8px] font-medium line-through leading-none">
+                      ₹{safeOriginalPrice}
+                    </span>
+                  </div>
+                )}
                 {/* Discounted Price - Bright Green Banner */}
                 <div
                   className="bg-green-500 rounded px-2 inline-block relative -mt-0.5 z-20"
@@ -835,6 +841,11 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
                     ₹{safeDiscountedPrice}
                   </span>
                 </div>
+                {safeOriginalPrice > safeDiscountedPrice && (
+                  <span className="text-white text-[9px] font-black leading-none mt-1">
+                    {Math.round(((safeOriginalPrice - safeDiscountedPrice) / safeOriginalPrice) * 100)}% OFF
+                  </span>
+                )}
               </div>
 
               {/* Product Name - Compact - Clickable */}

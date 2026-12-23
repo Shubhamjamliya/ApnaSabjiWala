@@ -31,7 +31,7 @@ import RazorpayCheckout from '../../components/RazorpayCheckout';
 
 export default function Checkout() {
   const { cart, updateQuantity, clearCart, addToCart, removeFromCart, refreshCart, loading: cartLoading } = useCart();
-  const { estimatedDeliveryTime } = useAppSettings();
+  const { estimatedDeliveryTime, onlinePaymentEnabled, refreshSettings } = useAppSettings();
   const { addOrder } = useOrders();
   const { location: userLocation } = useLocationContext();
   const { showToast: showGlobalToast } = useToast();
@@ -82,6 +82,15 @@ export default function Checkout() {
   const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'Online' | 'COD'>('COD');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+
+  // Pick up the admin's latest online payment setting
+  useEffect(() => {
+    refreshSettings();
+  }, []);
+
+  useEffect(() => {
+    if (!onlinePaymentEnabled) setPaymentMethod('COD');
+  }, [onlinePaymentEnabled]);
 
 
   // Check if user has placeholder data (needs profile completion)
@@ -1336,7 +1345,7 @@ export default function Checkout() {
       {/* Payment Method Selection */}
       <div className="px-4 py-3 bg-white border-b border-neutral-200">
         <h3 className="text-xs font-semibold text-neutral-900 mb-3">Choose Payment Method</h3>
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid gap-3 ${onlinePaymentEnabled ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <button
             onClick={() => setPaymentMethod('COD')}
             className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all ${paymentMethod === 'COD'
@@ -1354,23 +1363,25 @@ export default function Checkout() {
             <span className="text-[10px] text-neutral-500 mt-0.5">Pay after delivery</span>
           </button>
 
-          <button
-            onClick={() => setPaymentMethod('Online')}
-            className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all ${paymentMethod === 'Online'
-              ? 'border-green-600 bg-green-50'
-              : 'border-neutral-200 bg-white hover:border-neutral-300'
-              }`}
-          >
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 ${paymentMethod === 'Online' ? 'bg-green-600 text-white' : 'bg-neutral-100 text-neutral-500'}`}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                <line x1="12" y1="22.08" x2="12" y2="12" />
-              </svg>
-            </div>
-            <span className={`text-xs font-bold ${paymentMethod === 'Online' ? 'text-green-700' : 'text-neutral-700'}`}>Online Payment</span>
-            <span className="text-[10px] text-neutral-500 mt-0.5">Pay securely online</span>
-          </button>
+          {onlinePaymentEnabled && (
+            <button
+              onClick={() => setPaymentMethod('Online')}
+              className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all ${paymentMethod === 'Online'
+                ? 'border-green-600 bg-green-50'
+                : 'border-neutral-200 bg-white hover:border-neutral-300'
+                }`}
+            >
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 ${paymentMethod === 'Online' ? 'bg-green-600 text-white' : 'bg-neutral-100 text-neutral-500'}`}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+              </div>
+              <span className={`text-xs font-bold ${paymentMethod === 'Online' ? 'text-green-700' : 'text-neutral-700'}`}>Online Payment</span>
+              <span className="text-[10px] text-neutral-500 mt-0.5">Pay securely online</span>
+            </button>
+          )}
         </div>
       </div>
 

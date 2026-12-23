@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import Button from "../../../../components/ui/button";
+import { useAppSettings } from "../../../../context/AppSettingsContext";
 
 interface OrderDetailInfoCardsProps {
   order: any;
@@ -184,6 +186,12 @@ export default function OrderDetailInfoCards({
   onOpenSpecialRequestsModal,
   onOpenCancelModal,
 }: OrderDetailInfoCardsProps) {
+  const { onlinePaymentEnabled, refreshSettings } = useAppSettings();
+
+  useEffect(() => {
+    refreshSettings();
+  }, []);
+
   return (
     <>
       {/* Payment Pending */}
@@ -203,14 +211,18 @@ export default function OrderDetailInfoCards({
                   Payment of ₹{order.totalAmount?.toFixed(0) || "0"} pending
                 </p>
                 <p className="text-sm text-gray-500 mt-1">
-                  Pay now, or pay to the delivery partner using Cash/UPI
+                  {onlinePaymentEnabled
+                    ? "Pay now, or pay to the delivery partner using Cash/UPI"
+                    : "Pay to the delivery partner using Cash/UPI"}
                 </p>
               </div>
-              <Button
-                onClick={onPayNow}
-                className="bg-gray-900 hover:bg-gray-800 text-white rounded-full px-6">
-                Pay now <ChevronRightIcon className="w-4 h-4 ml-1" />
-              </Button>
+              {onlinePaymentEnabled && (
+                <Button
+                  onClick={onPayNow}
+                  className="bg-gray-900 hover:bg-gray-800 text-white rounded-full px-6">
+                  Pay now <ChevronRightIcon className="w-4 h-4 ml-1" />
+                </Button>
+              )}
             </div>
           </motion.div>
         )}
