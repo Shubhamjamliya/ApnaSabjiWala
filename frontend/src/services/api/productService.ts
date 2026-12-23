@@ -19,6 +19,7 @@ export interface ProductVariation {
   title?: string; // Frontend uses title
   price: number;
   discPrice: number;
+  nextDayPrice?: number; // Price when ordered for tomorrow
   stock: number;
   status: "Available" | "Sold out" | "In stock"; // Added In stock
   sku?: string;

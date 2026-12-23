@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { getUsers, updateUserStatus, type User as UserType } from '../../../services/api/admin/adminMiscService';
 import { useAuth } from '../../../context/AuthContext';
+import { useToast } from '../../../context/ToastContext';
+import { exportCustomersCsv } from '../../../utils/exportCustomers';
+import CustomerActions from '../components/CustomerActions';
 
 interface User {
     _id: string;
@@ -17,6 +20,9 @@ interface User {
 
 export default function AdminUsers() {
     const { isAuthenticated, token } = useAuth();
+    const { showToast } = useToast();
+    const [exporting, setExporting] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0);
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -81,7 +87,7 @@ export default function AdminUsers() {
         };
 
         fetchUsers();
-    }, [isAuthenticated, token, currentPage, entriesPerPage, statusFilter, searchTerm, sortColumn, sortDirection]);
+    }, [isAuthenticated, token, currentPage, entriesPerPage, statusFilter, searchTerm, sortColumn, sortDirection, refreshKey]);
 
     const handleSort = (column: string) => {
         // Map frontend column names to backend field names
@@ -107,38 +113,27 @@ export default function AdminUsers() {
         setCurrentPage(1); // Reset to first page when sorting changes
     };
 
-    const handleExport = () => {
-        const headers = ['ID', 'Name', 'Email', 'Phone', 'Registration Date', 'Status', 'Wallet Amount', 'Total Orders', 'Total Spent'];
-        const csvContent = [
-            headers.join(','),
-            ...users.map(user => [
-                user._id.slice(-6),
-                `"${user.name}"`,
-                `"${user.email}"`,
-                `"${user.phone || ''}"`,
-                `"${new Date(user.registrationDate).toLocaleString()}"`,
-                user.status,
-                user.walletAmount.toFixed(2),
-                user.totalOrders,
-                user.totalSpent.toFixed(2),
-            ].join(','))
-        ].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', `users_${new Date().toISOString().split('T')[0]}.csv`);
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    const handleExport = async () => {
+        try {
+            setExporting(true);
+            const count = await exportCustomersCsv({
+                search: searchTerm.trim() || undefined,
+                status: statusFilter === 'All' ? undefined : (statusFilter as 'Active' | 'Inactive'),
+            });
+            showToast(`${count} users exported`, 'success');
+        } catch (err: any) {
+            console.error('Error exporting users:', err);
+            showToast(err.response?.data?.message || 'Failed to export users', 'error');
+        } finally {
+            setExporting(false);
+        }
     };
 
     // Use backend data directly (already paginated)
     const displayedUsers = users;
     const startIndex = (currentPage - 1) * entriesPerPage;
 
-    const handleStatusChange = async (userId: string, newStatus: 'Active' | 'Suspended') => {
+    const handleStatusChange = async (userId: string, newStatus: 'Active' | 'Inactive') => {
         try {
             const response = await updateUserStatus(userId, newStatus);
 
@@ -220,6 +215,27 @@ export default function AdminUsers() {
                             </select>
                             <span className="text-sm">entries</span>
                         </div>
+                    </div>
+
+                    {/* Search and Export */}
+                    <div className="px-6 py-4 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between border-b border-neutral-200">
+                        <input
+                            type="text"
+                            value={searchTerm}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            placeholder="Search by name, email, phone, or ref code..."
+                            className="w-full sm:max-w-sm px-3 py-2 text-sm border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        />
+                        <button
+                            onClick={handleExport}
+                            disabled={exporting}
+                            className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors disabled:opacity-50"
+                        >
+                            {exporting ? 'Exporting...' : 'Export'}
+                        </button>
                     </div>
 
                     {/* Table */}
@@ -346,13 +362,26 @@ export default function AdminUsers() {
                                             <td className="p-4 align-middle">₹{user.totalSpent.toFixed(2)}</td>
                                             <td className="p-4 align-middle">
                                                 <div className="flex items-center gap-2">
+                                                    <CustomerActions
+                                                        customer={user}
+                                                        onUpdated={(changes) =>
+                                                            setUsers((prev) =>
+                                                                prev.map((u) => (u._id === user._id ? { ...u, ...changes } : u))
+                                                            )
+                                                        }
+                                                        onDeleted={() => {
+                                                            // Step back if that was the last user on this page
+                                                            if (users.length === 1 && currentPage > 1) setCurrentPage(currentPage - 1);
+                                                            else setRefreshKey((key) => key + 1);
+                                                        }}
+                                                    />
                                                     <button
-                                                        onClick={() => handleStatusChange(user._id, user.status === 'Active' ? 'Suspended' : 'Active')}
+                                                        onClick={() => handleStatusChange(user._id, user.status === 'Active' ? 'Inactive' : 'Active')}
                                                         className={`p-1.5 text-white rounded transition-colors ${user.status === 'Active'
-                                                            ? 'bg-red-600 hover:bg-red-700'
+                                                            ? 'bg-orange-500 hover:bg-orange-600'
                                                             : 'bg-green-600 hover:bg-green-700'
                                                             }`}
-                                                        title={user.status === 'Active' ? 'Suspend User' : 'Activate User'}
+                                                        title={user.status === 'Active' ? 'Deactivate User' : 'Activate User'}
                                                     >
                                                         {user.status === 'Active' ? (
                                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

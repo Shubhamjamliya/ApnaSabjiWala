@@ -92,6 +92,10 @@ export const verifySmsOtp = asyncHandler(
         totalSpent: 0,
       });
       isNewUser = true;
+    } else if (customer.status === "Deleted") {
+      // Customer deleted their own account and is signing back in
+      customer.status = "Active";
+      await customer.save();
     }
 
     // Generate JWT token

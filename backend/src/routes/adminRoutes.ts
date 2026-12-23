@@ -169,6 +169,8 @@ router.patch("/returns/:id/process", orderController.processReturnRequest);
 // ==================== Customer Routes ====================
 router.get("/customers", customerController.getAllCustomers);
 router.get("/customers/:id", customerController.getCustomerById);
+router.put("/customers/:id", customerController.updateCustomer);
+router.delete("/customers/:id", customerController.deleteCustomer);
 router.patch("/customers/:id/status", customerController.updateCustomerStatus);
 router.get("/customers/:id/orders", customerController.getCustomerOrders);
 
@@ -209,6 +211,7 @@ router.patch(
 // ==================== Settings Routes ====================
 router.get("/settings", settingsController.getAppSettings);
 router.put("/settings", settingsController.updateAppSettings);
+router.put("/settings/razorpay", settingsController.updateRazorpayStatus);
 router.put(
   "/settings/need-help",
   settingsController.updateNeedHelpSettings

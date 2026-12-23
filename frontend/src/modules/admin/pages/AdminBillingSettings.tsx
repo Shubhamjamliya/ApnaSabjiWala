@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '../../../context/ToastContext';
-import { getAppSettings, updateAppSettings, AppSettings } from '../../../services/api/admin/adminSettingsService';
+import { getAppSettings, updateAppSettings, updateRazorpayStatus, AppSettings } from '../../../services/api/admin/adminSettingsService';
 import { uploadImage } from '../../../services/api/uploadService';
 import { useAppSettings } from '../../../context/AppSettingsContext';
 import { motion } from 'framer-motion';
@@ -27,6 +27,10 @@ export default function AdminBillingSettings() {
 
     // Module Config
     const [locationPopup, setLocationPopup] = useState(true);
+
+    // Razorpay on/off (saved immediately)
+    const [razorpayEnabled, setRazorpayEnabled] = useState(true);
+    const [savingRazorpay, setSavingRazorpay] = useState(false);
 
     // Distance Based Config
     const [isDistanceBased, setIsDistanceBased] = useState(false);
@@ -60,6 +64,8 @@ export default function AdminBillingSettings() {
                 setDeliveryCharges(data.deliveryCharges || 0);
                 setEstimatedDeliveryTime(data.estimatedDeliveryTime || '12-15 mins');
                 
+                setRazorpayEnabled(data.paymentGateways?.razorpay?.enabled !== false);
+
                 if (data.modules) {
                     setLocationPopup(data.modules.locationPopup !== false);
                 }
@@ -101,6 +107,22 @@ export default function AdminBillingSettings() {
             showToast(err.message || 'Failed to upload logo', 'error');
         } finally {
             setUploadingLogoType(null);
+        }
+    };
+
+    const handleRazorpayToggle = async () => {
+        const enabled = !razorpayEnabled;
+        try {
+            setSavingRazorpay(true);
+            await updateRazorpayStatus(enabled);
+            setRazorpayEnabled(enabled);
+            showToast(`Razorpay turned ${enabled ? 'on' : 'off'}`);
+            await refreshSettings();
+        } catch (error: any) {
+            console.error(error);
+            showToast(error.response?.data?.message || 'Failed to update Razorpay', 'error');
+        } finally {
+            setSavingRazorpay(false);
         }
     };
 
@@ -442,6 +464,33 @@ export default function AdminBillingSettings() {
                             </div>
                             <p className="mt-1 text-xs text-gray-500">Orders above this amount will have free delivery.</p>
                         </div>
+                    </div>
+                </div>
+
+                {/* Payment Settings Section */}
+                <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6">
+                    <h2 className="text-lg font-semibold text-gray-900 mb-4 pb-2 border-b">Payment Settings</h2>
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700">
+                                Razorpay (Online Payment)
+                            </label>
+                            <p className="mt-1 text-xs text-gray-500">When off, customers only see Cash on Delivery. Takes effect immediately.</p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleRazorpayToggle}
+                            disabled={savingRazorpay}
+                            className={`${razorpayEnabled ? 'bg-green-600' : 'bg-gray-200'} relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2 disabled:opacity-50`}
+                            role="switch"
+                            aria-checked={razorpayEnabled}
+                        >
+                            <span className="sr-only">Toggle Razorpay</span>
+                            <span
+                                aria-hidden="true"
+                                className={`${razorpayEnabled ? 'translate-x-5' : 'translate-x-0'} pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
+                            />
+                        </button>
                     </div>
                 </div>
 
