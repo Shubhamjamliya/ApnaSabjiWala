@@ -11,6 +11,7 @@ export interface AppPortalLogos {
   sellerLogo: string;
   deliveryLogo: string;
   estimatedDeliveryTime: string;
+  onlinePaymentEnabled: boolean;
 }
 
 interface AppSettingsContextType {
@@ -21,6 +22,7 @@ interface AppSettingsContextType {
   sellerLogo: string;
   deliveryLogo: string;
   estimatedDeliveryTime: string;
+  onlinePaymentEnabled: boolean;
   refreshSettings: () => Promise<void>;
 }
 
@@ -32,6 +34,7 @@ const defaultLogos: AppPortalLogos = {
   sellerLogo: defaultLogo,
   deliveryLogo: defaultLogo,
   estimatedDeliveryTime: appConfig.estimatedDeliveryTime,
+  onlinePaymentEnabled: false, // stay hidden until the server says it is on
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType>({
@@ -42,6 +45,7 @@ const AppSettingsContext = createContext<AppSettingsContextType>({
   sellerLogo: defaultLogo,
   deliveryLogo: defaultLogo,
   estimatedDeliveryTime: appConfig.estimatedDeliveryTime,
+  onlinePaymentEnabled: false,
   refreshSettings: async () => {},
 });
 
@@ -88,6 +92,7 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
       sellerLogo: data.sellerLogo || fallback,
       deliveryLogo: data.deliveryLogo || fallback,
       estimatedDeliveryTime: data.estimatedDeliveryTime || defaultLogos.estimatedDeliveryTime,
+      onlinePaymentEnabled: data.onlinePaymentEnabled === true,
     });
   };
 
@@ -121,6 +126,7 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
     sellerLogo: settings.sellerLogo || defaultLogo,
     deliveryLogo: settings.deliveryLogo || defaultLogo,
     estimatedDeliveryTime: settings.estimatedDeliveryTime,
+    onlinePaymentEnabled: settings.onlinePaymentEnabled,
     refreshSettings: () => fetchPublicSettings(true),
   };
 

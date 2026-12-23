@@ -3,6 +3,7 @@ import {
   getNextDaySlots,
   getNextDayProducts,
   placeNextDayOrder,
+  getMyNextDayOrders,
   createDailySlots,
   getNextDayContent,
   getSellerNextDayOrders,
@@ -22,6 +23,7 @@ router.get("/slots", getNextDaySlots);
 router.get("/products", getNextDayProducts);
 router.get("/content", getNextDayContent);
 router.post("/order", protect, requireUserType("Customer"), placeNextDayOrder);
+router.get("/my-orders", protect, requireUserType("Customer"), getMyNextDayOrders);
 
 // Seller Routes
 router.get("/seller/orders", protect, seller, getSellerNextDayOrders);

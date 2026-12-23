@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import Product from "../../../models/Product";
 import Shop from "../../../models/Shop";
 import { asyncHandler } from "../../../utils/asyncHandler";
+import { validateTomorrowPrices } from "../../../utils/nextDayPricing";
 import { sendLowStockNotification } from "../../../services/lowStockNotificationService";
 
 /**
@@ -39,6 +40,7 @@ export const createProduct = asyncHandler(
         value: v.value || v.title, // Map title to value
         name: v.name || "Variation", // Default name
         discPrice: v.discPrice || 0,
+        nextDayPrice: v.nextDayPrice || undefined,
         status: v.status || "Available",
       }));
     }
@@ -89,6 +91,11 @@ export const createProduct = asyncHandler(
           message: `Discounted price (${variation.discPrice}) cannot be greater than price (${variation.price}) for variation ${variation.title}`,
         });
       }
+    }
+
+    const tomorrowPriceError = validateTomorrowPrices(productData.variations);
+    if (tomorrowPriceError) {
+      return res.status(400).json({ success: false, message: tomorrowPriceError });
     }
 
     // 6. Set product status - All products are published automatically without approval
@@ -320,6 +327,7 @@ export const updateProduct = asyncHandler(
         value: v.value || v.title,
         name: v.name || "Variation",
         discPrice: v.discPrice || 0,
+        nextDayPrice: v.nextDayPrice || undefined,
         status: v.status || "Available",
       }));
 
@@ -331,6 +339,11 @@ export const updateProduct = asyncHandler(
               }`,
           });
         }
+      }
+
+      const tomorrowPriceError = validateTomorrowPrices(updateData.variations);
+      if (tomorrowPriceError) {
+        return res.status(400).json({ success: false, message: tomorrowPriceError });
       }
 
       // Sync top-level price and stock from variations (same as createProduct)
