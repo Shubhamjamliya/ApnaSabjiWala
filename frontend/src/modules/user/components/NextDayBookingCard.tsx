@@ -18,7 +18,7 @@ export default function NextDayBookingCard() {
         <div className="z-10 flex-1">
           <div className="flex items-center gap-2 mb-1">
             <span
-              className="text-white text-[10px] uppercase font-bold px-2 py-0.5 rounded-full tracking-wide"
+              className="text-white text-[12px] uppercase font-bold px-2 py-0.5 rounded-full tracking-wide"
               style={{ backgroundColor: theme.accentColor }}
             >
               Early Access

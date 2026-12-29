@@ -652,7 +652,7 @@ export default function GoogleMapsTracking({
                         animate={{ opacity: 1, y: 0 }}
                         className="bg-white p-3 rounded-lg shadow-xl border border-gray-100 min-w-[150px]"
                     >
-                        <div className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Estimated Arrival</div>
+                        <div className="text-[12px] text-gray-400 uppercase font-bold tracking-wider mb-1">Estimated Arrival</div>
                         <div className="flex items-end gap-2">
                             <span className="text-xl font-bold text-gray-900">{routeInfo.duration}</span>
                             <span className="text-sm text-gray-500 mb-0.5">({routeInfo.distance})</span>
@@ -736,7 +736,7 @@ export default function GoogleMapsTracking({
                             <span className="font-bold">Location Unavailable</span>
                         </div>
                         <span>Customer hasn't pinned their location.</span>
-                        <span className="text-orange-600/80 text-[10px]">Please rely on the written address.</span>
+                        <span className="text-orange-600/80 text-[12px]">Please rely on the written address.</span>
                     </div>
                 </div>
             )}
@@ -790,7 +790,7 @@ export default function GoogleMapsTracking({
                         mapPaneName="overlayMouseTarget"
                     >
                         <div style={{ position: 'relative', zIndex: 100, transform: 'translate(-50%, -100%)' }}>
-                            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow whitespace-nowrap pointer-events-none">
+                            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[11px] font-bold px-1.5 py-0.5 rounded shadow whitespace-nowrap pointer-events-none">
                                 Delivery Partner
                             </div>
                             <img

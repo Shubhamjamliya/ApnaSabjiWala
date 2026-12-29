@@ -327,7 +327,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         : userLocation?.city || ''}
                   </span>
                   <button
-                    className="text-blue-600 font-bold text-[10px] uppercase tracking-wider hover:text-blue-700 transition-colors flex-shrink-0 ml-2"
+                    className="text-blue-600 font-bold text-[12px] uppercase tracking-wider hover:text-blue-700 transition-colors flex-shrink-0 ml-2"
                   >
                     Change
                   </button>

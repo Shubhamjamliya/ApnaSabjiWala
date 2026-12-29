@@ -97,7 +97,7 @@ export default function Wishlist() {
 
                 <div className="p-3 flex-1 flex flex-col">
                   <h3 className="text-sm font-bold text-neutral-900 line-clamp-2 mb-1">{product.name}</h3>
-                  <div className="text-[10px] text-neutral-500 mb-2">{product.pack}</div>
+                  <div className="text-[12px] text-neutral-500 mb-2">{product.pack}</div>
                   <div className="mt-auto flex flex-col gap-2">
                     {(() => {
                       const { displayPrice, mrp, hasDiscount } = calculateProductPrice(product);

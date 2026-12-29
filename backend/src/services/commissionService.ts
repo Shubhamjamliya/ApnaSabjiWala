@@ -1,4 +1,5 @@
 import Commission from '../models/Commission';
+import WalletTransaction from '../models/WalletTransaction';
 import Order from '../models/Order';
 import OrderItem from '../models/OrderItem';
 import Seller from '../models/Seller';
@@ -188,12 +189,22 @@ export const createPendingCommissions = async (orderId: string) => {
         const order = await Order.findById(orderId).populate('items');
         if (!order) throw new Error('Order not found');
 
-        // Check if commissions already exist
-        const existingCommissions = await Commission.find({ order: orderId });
-        if (existingCommissions.length > 0) {
+        // Only seller records count: a rider commission alone must not block seller payouts
+        if (await Commission.exists({ order: orderId, type: 'SELLER' })) {
             console.log(`Commissions already exist for order ${orderId}`);
             return;
         }
+
+        // Sellers already paid for this order (their commission record may have been deleted by an admin)
+        const paidSellerIds = (
+            await WalletTransaction.distinct('userId', {
+                relatedOrder: orderId,
+                userType: 'SELLER',
+                type: 'Credit',
+            })
+        ).map(String);
+
+        const newCommissions: any[] = [];
 
         const items = order.items;
         // Group items by seller to aggregate earnings (though we store per item mostly)
@@ -204,7 +215,7 @@ export const createPendingCommissions = async (orderId: string) => {
             if (!item) continue;
 
             const seller = await Seller.findById(item.seller);
-            if (!seller) continue;
+            if (!seller || paidSellerIds.includes(seller._id.toString())) continue;
 
             // Determine Commission Rate Priority:
             // 1. SubSubCategory (Category Model)
@@ -268,7 +279,7 @@ export const createPendingCommissions = async (orderId: string) => {
             console.log(`[Commission] Item: ${product?.productName}, Rate: ${commissionRate}% (${rateSource}), Amount: ${commissionAmount}, Net: ${netEarning}`);
 
             // Create commission record as PENDING (wallet credit happens upon delivery confirmation)
-            await Commission.create({
+            newCommissions.push({
                 order: item.order,
                 orderItem: item._id,
                 seller: item.seller,
@@ -280,6 +291,8 @@ export const createPendingCommissions = async (orderId: string) => {
             });
         }
 
+        if (newCommissions.length > 0) await Commission.insertMany(newCommissions);
+
         console.log(`Pending commissions created for order ${orderId}`);
 
     } catch (error) {
@@ -288,10 +301,26 @@ export const createPendingCommissions = async (orderId: string) => {
     }
 };
 
+/** creditWallet reports failures in its result; throw so the whole payout is rolled back. */
+const creditWalletOrThrow = async (...args: Parameters<typeof creditWallet>) => {
+    const result = await creditWallet(...args);
+    if (!result.success) throw new Error(result.message);
+};
+
 /**
  * Distribute commissions for an order (Pending -> Paid)
  */
 export const distributeCommissions = async (orderId: string) => {
+    // Online orders get their seller commissions when payment succeeds. Cash orders have no
+    // such step, so create any missing records here, before the transaction starts.
+    try {
+        if (await Order.exists({ _id: orderId, status: 'Delivered' })) {
+            await createPendingCommissions(orderId);
+        }
+    } catch (error) {
+        console.error(`Could not create seller commissions for order ${orderId}:`, error);
+    }
+
     const session = await mongoose.startSession();
     session.startTransaction();
 
@@ -309,28 +338,7 @@ export const distributeCommissions = async (orderId: string) => {
         // Find Pending commissions
         const pendingCommissions = await Commission.find({ order: orderId, status: 'Pending' }).session(session);
 
-        // If no pending commissions, maybe we missed creating them (e.g. legacy/error), try to create them now?
-        // Or if they are already Paid?
-
-        // Do not block here. We will check specifically for each type later.
-
-        let commissionsToProcess = pendingCommissions;
-
-        if (pendingCommissions.length === 0) {
-            console.warn(`No pending commissions found for order ${orderId}, attempting to calculate now...`);
-            // Fallback: If for some reason they weren't created on payment, create them now directly as Paid?
-            // Or create as Pending and then Process.
-            // Since we are inside a transaction, calling the async createPendingCommissions (which doesn't take session) is risky.
-            // Better to fail or handle gracefully. For now, let's assume strict flow.
-            // Actually, let's allow "Lazy Creation" logic here if needed, but for now strict.
-            // Reverting to throw error might block delivery if data is missing.
-            // Let's implement inline calculation if missing (copy of logic) or just return if truly nothing to do.
-            console.log("Skipping commission distribution as no pending records found.");
-            // return { success: true, message: "No pending commissions to distribute" };
-            // Wait, if we return here, seller gets nothing. We SHOULD calculate if missing.
-            // But for this task, let's assume they will be created. 
-            // Ideally we should call `createPendingCommissions` here but pass the session.
-        }
+        const commissionsToProcess = pendingCommissions;
 
         const processedCommissions: any[] = [];
 
@@ -360,7 +368,7 @@ export const distributeCommissions = async (orderId: string) => {
 
         // Credit Seller Wallets
         for (const [sellerId, data] of sellerEarnings.entries()) {
-            await creditWallet(
+            await creditWalletOrThrow(
                 sellerId,
                 'SELLER',
                 data.netAmount,
@@ -428,7 +436,7 @@ export const distributeCommissions = async (orderId: string) => {
                 processedCommissions.push(comm);
 
                 // Credit Wallet Immediately
-                await creditWallet(
+                await creditWalletOrThrow(
                     deliveryBoyId,
                     'DELIVERY_BOY',
                     comm.commissionAmount,
@@ -444,7 +452,7 @@ export const distributeCommissions = async (orderId: string) => {
                 await existingDeliveryComm.save({ session });
                 processedCommissions.push(existingDeliveryComm);
 
-                await creditWallet(
+                await creditWalletOrThrow(
                     deliveryBoyId,
                     'DELIVERY_BOY',
                     existingDeliveryComm.commissionAmount,

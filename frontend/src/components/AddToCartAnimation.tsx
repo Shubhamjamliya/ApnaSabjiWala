@@ -372,7 +372,7 @@ export default function AddToCartAnimation({
                 transition={{ delay: 0.1, duration: 0.3 }}
               >
                 <span className="text-xs font-bold leading-tight drop-shadow-sm">View cart</span>
-                <span className="text-[10px] opacity-95 leading-tight font-medium">
+                <span className="text-[12px] opacity-95 leading-tight font-medium">
                   {cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'}
                 </span>
               </motion.div>

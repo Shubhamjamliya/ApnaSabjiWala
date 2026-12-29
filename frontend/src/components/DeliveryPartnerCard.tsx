@@ -177,8 +177,8 @@ export default function DeliveryPartnerCard({
                 <div className="mx-4 mb-4 p-3 bg-neutral-50 rounded-xl border border-dashed border-neutral-200">
                     <div className="flex items-center justify-between mb-2">
                         <div>
-                            <p className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider mb-0.5">Your Delivery OTP</p>
-                            <p className="text-[11px] text-neutral-600 leading-tight">Share this with the delivery partner</p>
+                            <p className="text-[12px] text-neutral-500 font-bold uppercase tracking-wider mb-0.5">Your Delivery OTP</p>
+                            <p className="text-[12px] text-neutral-600 leading-tight">Share this with the delivery partner</p>
                         </div>
                     </div>
 
@@ -219,7 +219,7 @@ export default function DeliveryPartnerCard({
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: 10 }}
-                                        className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] px-2 py-1 rounded whitespace-nowrap"
+                                        className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[12px] px-2 py-1 rounded whitespace-nowrap"
                                     >
                                         Copied!
                                     </motion.span>

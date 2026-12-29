@@ -93,7 +93,7 @@ export default function FeaturedThisWeek() {
               <div className="absolute top-0 left-0 right-0 z-20">
                 <div className="bg-gradient-to-r from-red-600 via-orange-500 to-red-600 rounded-b-3xl px-3 py-2 text-center shadow-lg relative overflow-hidden">
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer"></div>
-                  <div className="text-white text-[9px] font-black uppercase leading-tight tracking-wider relative z-10">
+                  <div className="text-white text-[11px] font-black uppercase leading-tight tracking-wider relative z-10">
                     <div>NEWLY</div>
                     <div>LAUNCHED</div>
                   </div>
@@ -125,7 +125,7 @@ export default function FeaturedThisWeek() {
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20">
                 <div className="bg-gradient-to-r from-amber-700 via-amber-800 to-amber-700 px-3 py-1 rounded-full flex items-center gap-1 shadow-lg border border-amber-900/30">
                   <div className="w-1 h-1 bg-white rounded-sm rotate-45 shadow-sm"></div>
-                  <span className="text-white text-[8px] font-black tracking-wide">For You</span>
+                  <span className="text-white text-[11px] font-black tracking-wide">For You</span>
                   <div className="w-1 h-1 bg-white rounded-sm rotate-45 shadow-sm"></div>
                 </div>
               </div>
@@ -142,7 +142,7 @@ export default function FeaturedThisWeek() {
               </div>
               <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20">
                 <div className="bg-gradient-to-r from-red-500 to-red-600 px-3 py-1 rounded-full shadow-lg border border-red-400/50">
-                  <span className="text-white text-[9px] font-black tracking-wide">Featured</span>
+                  <span className="text-white text-[11px] font-black tracking-wide">Featured</span>
                 </div>
               </div>
               <div className="absolute top-8 right-3 w-12 h-12 bg-yellow-400/20 rounded-full blur-md"></div>
@@ -182,7 +182,7 @@ export default function FeaturedThisWeek() {
               </div>
               <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20">
                 <div className="bg-gradient-to-r from-red-500 to-red-600 px-3 py-1 rounded-full shadow-lg border border-red-400/50">
-                  <span className="text-white text-[9px] font-black tracking-wide">Featured</span>
+                  <span className="text-white text-[11px] font-black tracking-wide">Featured</span>
                 </div>
               </div>
               <div className="absolute top-8 left-0 right-0 z-20 text-center px-2">
@@ -210,7 +210,7 @@ export default function FeaturedThisWeek() {
               </div>
               <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20">
                 <div className="bg-gradient-to-r from-green-700 to-green-600 px-3 py-1 rounded-full shadow-lg border border-green-400/50">
-                  <span className="text-white text-[9px] font-black tracking-wide">Featured</span>
+                  <span className="text-white text-[11px] font-black tracking-wide">Featured</span>
                 </div>
               </div>
               <div className="absolute top-8 left-0 right-0 z-20 text-center px-2">

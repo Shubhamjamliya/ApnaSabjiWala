@@ -352,7 +352,7 @@ export default function HomeHero({ activeTab = 'all', onTabChange, homeBanner }:
             {/* Left: Text content */}
             <div className="flex-1 pr-2">
               {/* Service name - small, dark */}
-              <div className="text-neutral-800 font-medium text-[10px] md:text-xs mb-0 leading-tight">BarodaMart Quick Commerce</div>
+              <div className="text-neutral-800 font-medium text-[12px] md:text-xs mb-0 leading-tight">BarodaMart Quick Commerce</div>
               {/* Delivery time - large, bold, dark grey/black */}
               <div className="text-neutral-900 font-extrabold text-2xl md:text-xl mb-0 md:mb-0.5 leading-tight">{estimatedDeliveryTime}</div>
               {/* Location with dropdown indicator - only show if location is provided */}
@@ -361,13 +361,13 @@ export default function HomeHero({ activeTab = 'all', onTabChange, homeBanner }:
                   className="flex items-center gap-1 group cursor-pointer"
                   onClick={() => setIsLocationModalOpen(true)}
                 >
-                  <div className="text-neutral-700 text-[10px] md:text-xs flex items-center gap-0.5 leading-tight hover:opacity-80 transition-opacity">
+                  <div className="text-neutral-700 text-[12px] md:text-xs flex items-center gap-0.5 leading-tight hover:opacity-80 transition-opacity">
                     <span className="line-clamp-1" title={locationDisplayText}>{locationDisplayText}</span>
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="flex-shrink-0">
                       <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>
-                  <button className="text-[#2563eb] font-bold text-[9px] md:text-[10px] uppercase tracking-wider hover:underline ml-1">
+                  <button className="text-[#2563eb] font-bold text-[11px] md:text-[12px] uppercase tracking-wider hover:underline ml-1">
                     Change
                   </button>
                 </div>
@@ -522,7 +522,7 @@ export default function HomeHero({ activeTab = 'all', onTabChange, homeBanner }:
                     </div>
                   </div>
                   <span
-                    className={`text-[10px] md:text-sm text-center font-bold leading-tight max-w-[80px] transition-all duration-300 ${isActive ? 'text-neutral-900 scale-105' : 'text-neutral-500'
+                    className={`text-[12px] md:text-sm text-center font-bold leading-tight max-w-[80px] transition-all duration-300 ${isActive ? 'text-neutral-900 scale-105' : 'text-neutral-500'
                       }`}
                   >
                     {tab.label}

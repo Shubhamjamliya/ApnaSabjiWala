@@ -141,14 +141,14 @@ export default function OrderAgain() {
                           Order #{shortId}
                         </div>
                         <span
-                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium flex-shrink-0 ${getStatusColor(
+                          className={`px-1.5 py-0.5 rounded-full text-[12px] font-medium flex-shrink-0 ${getStatusColor(
                             order.status
                           )}`}
                         >
                           {order.status}
                         </span>
                       </div>
-                      <div className="text-[10px] text-neutral-500 mb-1">{formatDate(order.createdAt)}</div>
+                      <div className="text-[12px] text-neutral-500 mb-1">{formatDate(order.createdAt)}</div>
 
                       {/* Product Images Preview - Compact */}
                       <div className="flex items-center gap-1">
@@ -167,14 +167,14 @@ export default function OrderAgain() {
                                   className="w-full h-full object-contain"
                                 />
                               ) : (
-                                <span className="text-[8px] text-neutral-400">
+                                <span className="text-[11px] text-neutral-400">
                                   {(item.product.name || item.product.productName || '?').charAt(0).toUpperCase()}
                                 </span>
                               )}
                             </div>
                           ))}
                         {order.items.length > 3 && (
-                          <div className="w-6 h-6 bg-neutral-200 rounded flex items-center justify-center text-[8px] font-medium text-neutral-600">
+                          <div className="w-6 h-6 bg-neutral-200 rounded flex items-center justify-center text-[11px] font-medium text-neutral-600">
                             +{order.items.length - 3}
                           </div>
                         )}
@@ -185,14 +185,14 @@ export default function OrderAgain() {
                       <div className="text-xs font-bold text-neutral-900">
                         ₹{order.totalAmount.toFixed(0)}
                       </div>
-                      <div className="text-[10px] text-neutral-500">
+                      <div className="text-[12px] text-neutral-500">
                         {order.totalItems} {order.totalItems === 1 ? 'item' : 'items'}
                       </div>
                       {/* Order Again Button */}
                       <button
                         onClick={(e) => handleOrderAgain(order, e)}
                         disabled={addedOrders.has(order.id)}
-                        className={`mt-1 text-[10px] font-semibold px-3 py-1 rounded-md transition-colors shadow-sm ${addedOrders.has(order.id)
+                        className={`mt-1 text-[12px] font-semibold px-3 py-1 rounded-md transition-colors shadow-sm ${addedOrders.has(order.id)
                           ? 'bg-orange-200 text-neutral-600 cursor-not-allowed'
                           : 'bg-green-600 text-white hover:bg-green-700 cursor-pointer'
                           }`}
@@ -247,7 +247,7 @@ export default function OrderAgain() {
 
                       {/* Red Discount Badge - Top Left */}
                       {discount > 0 && (
-                        <div className="absolute top-1 left-1 z-10 bg-red-600 text-white text-[9px] font-bold px-1 py-0.5 rounded">
+                        <div className="absolute top-1 left-1 z-10 bg-red-600 text-white text-[11px] font-bold px-1 py-0.5 rounded">
                           {discount}% OFF
                         </div>
                       )}
@@ -269,7 +269,7 @@ export default function OrderAgain() {
                             return (
                               <span
                                 key={i}
-                                className={`inline-block ${getVariationColor(label)} text-[7px] font-bold px-1 py-0.5 rounded border leading-tight uppercase shadow-sm bg-opacity-95`}
+                                className={`inline-block ${getVariationColor(label)} text-[11px] font-bold px-1 py-0.5 rounded border leading-tight uppercase shadow-sm bg-opacity-95`}
                               >
                                 {label}
                               </span>
@@ -294,7 +294,7 @@ export default function OrderAgain() {
                                 e.stopPropagation();
                                 addToCart(product, e.currentTarget);
                               }}
-                              className="bg-white/95 backdrop-blur-sm text-green-600 border-2 border-green-600 text-[10px] font-semibold px-2 py-1 rounded shadow-md hover:bg-white transition-colors"
+                              className="bg-white/95 backdrop-blur-sm text-green-600 border-2 border-green-600 text-[12px] font-semibold px-2 py-1 rounded shadow-md hover:bg-white transition-colors"
                             >
                               ADD
                             </motion.button>
@@ -357,7 +357,7 @@ export default function OrderAgain() {
                       onClick={() => navigate(`/product/${product.id}`)}
                       className="mb-0.5 cursor-pointer"
                     >
-                      <h3 className="text-[10px] font-bold text-neutral-900 line-clamp-2 leading-tight">
+                      <h3 className="text-[12px] font-bold text-neutral-900 line-clamp-2 leading-tight">
                         {(() => {
                           // Remove description suffixes like " - Fresh & Quality Assured", " - Premium Quality", etc.
                           const productName = product.name || product.productName || '';
@@ -382,17 +382,17 @@ export default function OrderAgain() {
                           </svg>
                         ))}
                       </div>
-                      <span className="text-[8px] text-neutral-500">(85)</span>
+                      <span className="text-[11px] text-neutral-500">(85)</span>
                     </div>
 
                     {/* Delivery Time */}
-                    <div className="text-[9px] text-neutral-600 mb-0.5">
+                    <div className="text-[11px] text-neutral-600 mb-0.5">
                       20 MINS
                     </div>
 
                     {/* Discount - Blue Text */}
                     {discount > 0 && (
-                      <div className="text-[9px] text-blue-600 font-semibold mb-0.5">
+                      <div className="text-[11px] text-blue-600 font-semibold mb-0.5">
                         {discount}% OFF
                       </div>
                     )}
@@ -404,7 +404,7 @@ export default function OrderAgain() {
                           ₹{displayPrice.toLocaleString('en-IN')}
                         </span>
                         {hasDiscount && (
-                          <span className="text-[10px] text-neutral-400 line-through">
+                          <span className="text-[12px] text-neutral-400 line-through">
                             ₹{mrp.toLocaleString('en-IN')}
                           </span>
                         )}
@@ -414,7 +414,7 @@ export default function OrderAgain() {
                     {/* Bottom Link */}
                     <div
                       onClick={() => navigate(`/category/${product.categoryId || 'all'}`)}
-                      className="w-full bg-green-100 text-green-700 text-[8px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-auto cursor-pointer"
+                      className="w-full bg-green-100 text-green-700 text-[11px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-auto cursor-pointer"
                     >
                       <span>See more like this</span>
                       <div className="flex items-center gap-0.5">

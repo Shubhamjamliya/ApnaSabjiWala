@@ -106,7 +106,7 @@ export default function AddressBook() {
 
   const defaultBadge = useMemo(
     () => (
-      <span className="ml-2 inline-flex items-center px-2 py-0.5 text-[10px] font-semibold text-green-700 bg-green-50 border border-green-100 rounded-full">
+      <span className="ml-2 inline-flex items-center px-2 py-0.5 text-[12px] font-semibold text-green-700 bg-green-50 border border-green-100 rounded-full">
         Default
       </span>
     ),

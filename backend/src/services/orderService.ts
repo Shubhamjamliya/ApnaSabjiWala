@@ -2,9 +2,7 @@ import Order from "../models/Order";
 import { IOrderItem } from "../models/OrderItem";
 import Inventory from "../models/Inventory";
 import { clearOrderCache } from "../socket/socketService";
-import RewardRule from "../models/RewardRule";
-import Customer from "../models/Customer";
-import CoinTransaction from "../models/CoinTransaction";
+import { settleDeliveredOrder } from "./rewardService";
 
 /**
  * Process order status transition
@@ -40,10 +38,7 @@ export const processOrderStatusTransition = async (
       break;
 
     case "Delivered":
-      // Create commissions for sellers
-      await createCommissions(order.items as any[]);
-      // Award reward coins to customer
-      await awardRewardCoins(order);
+      await settleDeliveredOrder(orderId, order.customer?.toString());
       break;
   }
 
@@ -82,27 +77,6 @@ const restoreInventory = async (items: IOrderItem[]) => {
         inventory.currentStock - inventory.reservedStock;
       await inventory.save();
     }
-  }
-};
-
-/**
- * Create commissions for sellers when order is delivered
- * Also updates seller balances and creates wallet transactions
- */
-/**
- * Create commissions for sellers when order is delivered
- * Now delegating to commissionService.distributeCommissions
- */
-const createCommissions = async (items: IOrderItem[]) => {
-  if (!items || items.length === 0) return;
-
-  try {
-    const orderId = items[0].order.toString();
-    const { distributeCommissions } = await import('./commissionService');
-    await distributeCommissions(orderId);
-  } catch (err) {
-    console.error("Error distributing commissions in orderService:", err);
-    throw err;
   }
 };
 
@@ -179,37 +153,4 @@ export const calculateOrderTotals = async (
     discount,
     total,
   };
-};
-
-/**
- * Calculate and award reward coins to customer based on order amount
- */
-const awardRewardCoins = async (order: any) => {
-  if (!order.customer) return;
-
-  const totalAmount = order.total;
-  
-  // Find matching reward rule
-  const rule = await RewardRule.findOne({
-    minAmount: { $lte: totalAmount },
-    maxAmount: { $gte: totalAmount },
-    isActive: true
-  });
-
-  if (rule && rule.coins > 0) {
-    const customer = await Customer.findById(order.customer);
-    if (customer) {
-      customer.rewardCoins = (customer.rewardCoins || 0) + rule.coins;
-      await customer.save();
-
-      // Create CoinTransaction
-      await CoinTransaction.create({
-        customer: customer._id,
-        type: 'Earned',
-        amount: rule.coins,
-        description: `Earned from order #${order.orderNumber}`,
-        orderId: order._id
-      });
-    }
-  }
 };

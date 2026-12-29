@@ -81,7 +81,7 @@ const ProductCard = memo(({
 
             {/* Red Discount Badge - Top Left */}
             {discount > 0 && (
-              <div className="absolute top-1 left-1 z-10 bg-red-600 text-white text-[9px] font-bold px-1 py-0.5 rounded">
+              <div className="absolute top-1 left-1 z-10 bg-red-600 text-white text-[11px] font-bold px-1 py-0.5 rounded">
                 {discount}% OFF
               </div>
             )}
@@ -136,7 +136,7 @@ const ProductCard = memo(({
                         onAddToCart(product, e.currentTarget);
                       }
                     }}
-                    className={`bg-white/95 backdrop-blur-sm text-[10px] font-semibold px-2 py-1 rounded shadow-md transition-colors ${product.isAvailable === false
+                    className={`bg-white/95 backdrop-blur-sm text-[12px] font-semibold px-2 py-1 rounded shadow-md transition-colors ${product.isAvailable === false
                       ? 'text-neutral-400 border-2 border-neutral-300 cursor-not-allowed'
                       : 'text-green-600 border-2 border-green-600 hover:bg-white'
                       }`}
@@ -202,11 +202,11 @@ const ProductCard = memo(({
         <div className="p-1.5 flex-1 flex flex-col min-h-0" style={{ background: '#fef9e7' }}>
           {/* Light Grey Tags */}
           <div className="flex gap-0.5 mb-0.5">
-            <div className="bg-neutral-200 text-neutral-700 text-[8px] font-medium px-1 py-0.5 rounded">
+            <div className="bg-neutral-200 text-neutral-700 text-[11px] font-medium px-1 py-0.5 rounded">
               {product.pack || '1 unit'}
             </div>
             {product.pack && (product.pack.includes('g') || product.pack.includes('kg')) && (
-              <div className="bg-neutral-200 text-neutral-700 text-[8px] font-medium px-1 py-0.5 rounded">
+              <div className="bg-neutral-200 text-neutral-700 text-[11px] font-medium px-1 py-0.5 rounded">
                 {product.pack.replace(/[gk]/gi, '').trim()} GSM
               </div>
             )}
@@ -214,13 +214,13 @@ const ProductCard = memo(({
 
           {/* Product Name */}
           <div className="mb-0.5">
-            <h3 className="text-[10px] font-bold text-neutral-900 line-clamp-2 leading-tight min-h-[2rem] max-h-[2rem] overflow-hidden" title={productName}>
+            <h3 className="text-[12px] font-bold text-neutral-900 line-clamp-2 leading-tight min-h-[2rem] max-h-[2rem] overflow-hidden" title={productName}>
               {displayName}
             </h3>
           </div>
 
           {storeName && (
-            <p className="text-[8px] text-neutral-500 truncate mb-0.5" title={storeName}>
+            <p className="text-[11px] text-neutral-500 truncate mb-0.5" title={storeName}>
               Sold by {storeName}
             </p>
           )}
@@ -241,17 +241,17 @@ const ProductCard = memo(({
                 </svg>
               ))}
             </div>
-            <span className="text-[8px] text-neutral-500">(85)</span>
+            <span className="text-[11px] text-neutral-500">(85)</span>
           </div>
 
           {/* Delivery Time */}
-          <div className="text-[9px] text-neutral-600 mb-0.5">
+          <div className="text-[11px] text-neutral-600 mb-0.5">
             20 MINS
           </div>
 
           {/* Discount - Blue Text */}
           {discount > 0 && (
-            <div className="text-[9px] text-blue-600 font-semibold mb-0.5">
+            <div className="text-[11px] text-blue-600 font-semibold mb-0.5">
               {discount}% OFF
             </div>
           )}
@@ -263,13 +263,13 @@ const ProductCard = memo(({
                 ₹{displayPrice.toLocaleString('en-IN')}
               </span>
               {hasDiscount && (
-                <span className="text-[10px] text-neutral-400 line-through">
+                <span className="text-[12px] text-neutral-400 line-through">
                   ₹{mrp.toLocaleString('en-IN')}
                 </span>
               )}
             </div>
             {otherDay && (
-              <p className="text-[9px] font-semibold text-emerald-700 leading-tight">
+              <p className="text-[11px] font-semibold text-emerald-700 leading-tight">
                 {otherDay.label} ₹{otherDay.price.toLocaleString('en-IN')}
               </p>
             )}
@@ -278,7 +278,7 @@ const ProductCard = memo(({
           {/* Bottom Link */}
           <Link
             to={`/category/${product.categoryId || 'all'}`}
-            className="w-full bg-green-100 text-green-700 text-[8px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-auto"
+            className="w-full bg-green-100 text-green-700 text-[11px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-auto"
           >
             <span>See more like this</span>
             <div className="flex items-center gap-0.5">

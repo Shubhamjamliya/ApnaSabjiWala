@@ -348,7 +348,7 @@ export default function CategoryPage() {
 
                   {/* Text Label */}
                   <span
-                    className={`text-[10px] text-center leading-tight px-1 transition-colors ${isSelected
+                    className={`text-[12px] text-center leading-tight px-1 transition-colors ${isSelected
                       ? "font-bold text-green-700"
                       : "text-neutral-500 group-hover:text-neutral-900"
                       }`}
@@ -427,7 +427,7 @@ export default function CategoryPage() {
                 />
               </svg>
               <span>Filters</span>
-              <span className="text-neutral-500 text-[10px] ml-0.5">▾</span>
+              <span className="text-neutral-500 text-[12px] ml-0.5">▾</span>
             </button>
 
             {/* Sort Button */}
@@ -448,7 +448,7 @@ export default function CategoryPage() {
                 />
               </svg>
               <span>Sort</span>
-              <span className="text-neutral-500 text-[10px] ml-0.5">▾</span>
+              <span className="text-neutral-500 text-[12px] ml-0.5">▾</span>
             </button>
 
             {/* Category Buttons */}

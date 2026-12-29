@@ -77,11 +77,11 @@ export default function Addresses() {
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2 mb-1">
                                             <h3 className="font-bold text-neutral-900">{addr.fullName}</h3>
-                                            <span className="text-[10px] font-bold bg-neutral-100 px-2 py-0.5 rounded uppercase text-neutral-600">
+                                            <span className="text-[12px] font-bold bg-neutral-100 px-2 py-0.5 rounded uppercase text-neutral-600">
                                                 {addr.type}
                                             </span>
                                             {addr.isDefault && (
-                                                <span className="text-[10px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded uppercase">
+                                                <span className="text-[12px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded uppercase">
                                                     Default
                                                 </span>
                                             )}

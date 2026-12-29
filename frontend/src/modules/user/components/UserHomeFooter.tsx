@@ -95,7 +95,7 @@ export default function UserHomeFooter() {
               <WhatsAppIcon />
             </span>
             <span className="leading-tight">
-              <span className="block text-[11px] font-medium text-neutral-500">WhatsApp Support</span>
+              <span className="block text-[12px] font-medium text-neutral-500">WhatsApp Support</span>
               <span className="mt-0.5 block text-sm font-semibold">9601152862</span>
             </span>
           </a>
@@ -135,7 +135,7 @@ export default function UserHomeFooter() {
           >
             <GooglePlayIcon />
             <span className="text-left leading-none">
-              <span className="block text-[9px] uppercase tracking-wide">Get it on</span>
+              <span className="block text-[11px] uppercase tracking-wide">Get it on</span>
               <span className="mt-1 block whitespace-nowrap text-lg font-medium">Google Play</span>
             </span>
           </a>

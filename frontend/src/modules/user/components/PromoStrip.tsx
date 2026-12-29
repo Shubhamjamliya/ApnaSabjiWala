@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useEffect, useCallback } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, useEffect, useCallback } from "react";
 import { gsap } from "gsap";
 import { Link, useNavigate } from "react-router-dom";
 import { getTheme } from "../../../utils/themes";
@@ -720,10 +720,18 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
                     "2px 2px 2px rgba(0, 0, 0, 0.5)",
                 } as React.CSSProperties
               }>
-              {headingText.split("").map((letter, index) => (
-                <span key={index} className="housefull-letter inline-block">
-                  {letter}
-                </span>
+              {/* Real spaces sit between the words: a space inside an inline-block letter collapses to nothing */}
+              {headingText.trim().split(/\s+/).map((word, wordIndex) => (
+                <Fragment key={wordIndex}>
+                  {wordIndex > 0 && " "}
+                  <span className="inline-block whitespace-nowrap">
+                    {Array.from(word).map((letter, index) => (
+                      <span key={index} className="housefull-letter inline-block">
+                        {letter}
+                      </span>
+                    ))}
+                  </span>
+                </Fragment>
               ))}
             </h1>
 
@@ -823,7 +831,7 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
                       paddingTop: "2px",
                       paddingBottom: "2px",
                     }}>
-                    <span className="text-white text-[8px] font-medium line-through leading-none">
+                    <span className="text-white text-[11px] font-medium line-through leading-none">
                       ₹{safeOriginalPrice}
                     </span>
                   </div>
@@ -837,12 +845,12 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
                     paddingTop: "2px",
                     paddingBottom: "2px",
                   }}>
-                  <span className="text-white text-[9px] font-bold leading-none">
+                  <span className="text-white text-[11px] font-bold leading-none">
                     ₹{safeDiscountedPrice}
                   </span>
                 </div>
                 {safeOriginalPrice > safeDiscountedPrice && (
-                  <span className="text-white text-[9px] font-black leading-none mt-1">
+                  <span className="text-white text-[11px] font-black leading-none mt-1">
                     {Math.round(((safeOriginalPrice - safeDiscountedPrice) / safeOriginalPrice) * 100)}% OFF
                   </span>
                 )}
@@ -852,14 +860,14 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
               <div
                 ref={productNameRef}
                 onClick={handleProductClick}
-                className="text-neutral-900 font-black text-[9px] text-center mb-0.5 cursor-pointer hover:underline line-clamp-2"
+                className="text-neutral-900 font-black text-[11px] text-center mb-0.5 cursor-pointer hover:underline line-clamp-2"
                 title={displayProduct.productName || displayProduct.name}>
                 {displayProduct.productName || displayProduct.name}
               </div>
 
               {getProductStoreName(displayProduct) && (
                 <div
-                  className="text-neutral-600 text-[7px] text-center mb-0.5 truncate w-full"
+                  className="text-neutral-600 text-[11px] text-center mb-0.5 truncate w-full"
                   title={getProductStoreName(displayProduct)}>
                   Sold by {getProductStoreName(displayProduct)}
                 </div>
@@ -940,7 +948,7 @@ export default function PromoStrip({ activeTab = "all", data: initialData }: Pro
                     <div
                       className="w-full flex justify-center"
                       style={{ paddingTop: "0", paddingBottom: "2px" }}>
-                      <div className="bg-green-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded tracking-tight text-center inline-block">
+                      <div className="bg-green-600 text-white text-[11px] font-black px-1.5 py-0.5 rounded tracking-tight text-center inline-block">
                         {card.badge}
                       </div>
                     </div>
