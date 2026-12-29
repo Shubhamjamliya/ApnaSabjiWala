@@ -2,8 +2,6 @@ import { Request, Response } from "express";
 import Order from "../../../models/Order";
 import OrderItem from "../../../models/OrderItem";
 import { asyncHandler } from "../../../utils/asyncHandler";
-import Seller from "../../../models/Seller";
-import WalletTransaction from "../../../models/WalletTransaction";
 import { notifyDeliveryBoysOfNewOrder, getNotificationState } from "../../../services/orderNotificationService";
 import { getPendingSellerOrderNotifications, notifySellersOfOrderUpdate } from "../../../services/sellerNotificationService";
 import { Server as SocketIOServer } from "socket.io";
@@ -336,28 +334,13 @@ export const updateOrderStatus = asyncHandler(
       }
     }
 
-    // If order is delivered, credit seller's balance
+    // Pay out commissions, reward coins and referrals
     if (status === 'Delivered' && previousStatus !== 'Delivered') {
-      const seller = await Seller.findById(sellerId);
-      if (seller) {
-        // Calculate net earning (sale amount - commission)
-        // Commission is stored in seller model
-        const commissionRate = (seller.commission || 0) / 100;
-        const commissionAmount = order.grandTotal * commissionRate;
-        const netEarning = order.grandTotal - commissionAmount;
-
-        seller.balance = (seller.balance || 0) + netEarning;
-        await seller.save();
-
-        // Log transaction
-        await WalletTransaction.create({
-          sellerId,
-          amount: netEarning,
-          type: 'Credit',
-          description: `Earnings from Order #${order.orderId}`,
-          reference: `ORD-${order.orderId}-${Date.now()}`,
-          status: 'Completed'
-        });
+      try {
+        const { settleDeliveredOrder } = await import("../../../services/rewardService");
+        await settleDeliveredOrder(order._id.toString(), order.customer?.toString());
+      } catch (settleError) {
+        console.error("Error settling delivered order:", settleError);
       }
     }
 

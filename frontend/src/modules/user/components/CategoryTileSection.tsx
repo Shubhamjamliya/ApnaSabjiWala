@@ -239,7 +239,7 @@ export default function CategoryTileSection({
                   {/* Product count - shown first (only for bestsellers) */}
                   {showProductCount && tile.productCount && (
                     <div className="mb-1.5 flex justify-center">
-                      <span className="inline-block bg-neutral-100 text-neutral-600 text-[10px] font-medium px-2 py-0.5 rounded-full leading-tight">
+                      <span className="inline-block bg-neutral-100 text-neutral-600 text-[12px] font-medium px-2 py-0.5 rounded-full leading-tight">
                         +{tile.productCount} more
                       </span>
                     </div>
@@ -247,7 +247,7 @@ export default function CategoryTileSection({
 
                   {/* Tile name - inside card only for bestsellers */}
                   {showProductCount && (
-                    <div className="text-[11px] font-semibold text-neutral-900 line-clamp-2 leading-tight text-center w-full block">
+                    <div className="text-[12px] font-semibold text-neutral-900 line-clamp-2 leading-tight text-center w-full block">
                       {tile.name}
                     </div>
                   )}

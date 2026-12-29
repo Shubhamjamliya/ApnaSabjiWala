@@ -408,7 +408,7 @@ export default function CheckoutAddress() {
               }`}
             placeholder="Enter your name"
           />
-          {errors.name && <p className="text-[10px] text-red-500 mt-0.5">{errors.name}</p>}
+          {errors.name && <p className="text-[12px] text-red-500 mt-0.5">{errors.name}</p>}
         </div>
 
         <div>
@@ -424,7 +424,7 @@ export default function CheckoutAddress() {
             placeholder="Enter mobile number"
             maxLength={10}
           />
-          {errors.phone && <p className="text-[10px] text-red-500 mt-0.5">{errors.phone}</p>}
+          {errors.phone && <p className="text-[12px] text-red-500 mt-0.5">{errors.phone}</p>}
         </div>
 
         <div>
@@ -439,7 +439,7 @@ export default function CheckoutAddress() {
               }`}
             placeholder="Flat/House No."
           />
-          {errors.flat && <p className="text-[10px] text-red-500 mt-0.5">{errors.flat}</p>}
+          {errors.flat && <p className="text-[12px] text-red-500 mt-0.5">{errors.flat}</p>}
         </div>
 
         <div>
@@ -454,7 +454,7 @@ export default function CheckoutAddress() {
               }`}
             placeholder="Street/Area"
           />
-          {errors.street && <p className="text-[10px] text-red-500 mt-0.5">{errors.street}</p>}
+          {errors.street && <p className="text-[12px] text-red-500 mt-0.5">{errors.street}</p>}
         </div>
 
         <div>
@@ -469,7 +469,7 @@ export default function CheckoutAddress() {
               }`}
             placeholder="City"
           />
-          {errors.city && <p className="text-[10px] text-red-500 mt-0.5">{errors.city}</p>}
+          {errors.city && <p className="text-[12px] text-red-500 mt-0.5">{errors.city}</p>}
         </div>
 
         <div>
@@ -484,7 +484,7 @@ export default function CheckoutAddress() {
               }`}
             placeholder="State"
           />
-          {errors.state && <p className="text-[10px] text-red-500 mt-0.5">{errors.state}</p>}
+          {errors.state && <p className="text-[12px] text-red-500 mt-0.5">{errors.state}</p>}
         </div>
 
         <div>
@@ -500,7 +500,7 @@ export default function CheckoutAddress() {
             placeholder="Pincode"
             maxLength={6}
           />
-          {errors.pincode && <p className="text-[10px] text-red-500 mt-0.5">{errors.pincode}</p>}
+          {errors.pincode && <p className="text-[12px] text-red-500 mt-0.5">{errors.pincode}</p>}
         </div>
       </div>
 
@@ -516,7 +516,7 @@ export default function CheckoutAddress() {
                 <div key={item.product.id} className="flex items-center justify-between text-xs">
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-neutral-900 truncate">{item.product.name}</div>
-                    <div className="text-[10px] text-neutral-500">
+                    <div className="text-[12px] text-neutral-500">
                       {item.product.pack} × {item.quantity}
                     </div>
                   </div>

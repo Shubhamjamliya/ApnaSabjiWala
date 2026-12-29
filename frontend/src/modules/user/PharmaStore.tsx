@@ -58,8 +58,8 @@ export default function PharmaStore() {
 
             {/* Delivery address - compact */}
             <div className="flex-1 min-w-0 px-2">
-              <div className="text-[10px] text-neutral-600 leading-tight">Delivering to▾</div>
-              <div className="text-[10px] text-neutral-700 font-medium leading-tight line-clamp-1">
+              <div className="text-[12px] text-neutral-600 leading-tight">Delivering to▾</div>
+              <div className="text-[12px] text-neutral-700 font-medium leading-tight line-clamp-1">
                 {userLocation?.address || 'Set your location'}
               </div>
             </div>
@@ -148,13 +148,13 @@ export default function PharmaStore() {
                   {/* Product Details */}
                   <div className="p-1.5 flex-1 flex flex-col" style={{ background: '#fef9e7' }}>
                     {/* Pack/Tags */}
-                    <div className="text-[8px] text-neutral-600 mb-0.5 line-clamp-1">
+                    <div className="text-[11px] text-neutral-600 mb-0.5 line-clamp-1">
                       {product.pack}
                     </div>
 
                     {/* Product Name */}
                     <Link to={`/product/${product.id}`} className="mb-0.5">
-                      <h3 className="text-[10px] font-bold text-neutral-900 line-clamp-2 leading-tight">
+                      <h3 className="text-[12px] font-bold text-neutral-900 line-clamp-2 leading-tight">
                         {product.name}
                       </h3>
                     </Link>
@@ -175,17 +175,17 @@ export default function PharmaStore() {
                           </svg>
                         ))}
                       </div>
-                      <span className="text-[8px] text-neutral-500">({(product.reviews || 0).toLocaleString()})</span>
+                      <span className="text-[11px] text-neutral-500">({(product.reviews || 0).toLocaleString()})</span>
                     </div>
 
                     {/* Delivery Time */}
-                    <div className="text-[9px] text-neutral-600 mb-0.5">
+                    <div className="text-[11px] text-neutral-600 mb-0.5">
                       15 MINS
                     </div>
 
                     {/* Discount */}
                     {discount > 0 && (
-                      <div className="text-[9px] text-blue-600 font-semibold mb-0.5">
+                      <div className="text-[11px] text-blue-600 font-semibold mb-0.5">
                         {discount}% OFF
                       </div>
                     )}
@@ -197,7 +197,7 @@ export default function PharmaStore() {
                           ₹{displayPrice.toLocaleString('en-IN')}
                         </span>
                         {hasDiscount && (
-                          <span className="text-[10px] text-neutral-400 line-through">
+                          <span className="text-[12px] text-neutral-400 line-through">
                             ₹{mrp.toLocaleString('en-IN')}
                           </span>
                         )}
@@ -222,7 +222,7 @@ export default function PharmaStore() {
                               e.stopPropagation();
                               addToCart(product);
                             }}
-                            className="w-full border-2 border-green-600 text-green-600 bg-transparent hover:bg-green-50 rounded-full font-semibold text-[10px] h-7 px-2"
+                            className="w-full border-2 border-green-600 text-green-600 bg-transparent hover:bg-green-50 rounded-full font-semibold text-[12px] h-7 px-2"
                           >
                             ADD
                           </Button>
@@ -280,7 +280,7 @@ export default function PharmaStore() {
                     {/* Bottom Link */}
                     <Link
                       to={`/category/health-pharma`}
-                      className="w-full bg-green-100 text-green-700 text-[8px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-1"
+                      className="w-full bg-green-100 text-green-700 text-[11px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-1"
                     >
                       <span>See more like this</span>
                       <svg width="6" height="6" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">

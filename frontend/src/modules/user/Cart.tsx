@@ -85,7 +85,7 @@ export default function Cart() {
                   </h3>
                   {variationName && (
                     <div className="mb-2">
-                      <span className="inline-block bg-neutral-100 text-neutral-600 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded border border-neutral-200 uppercase tracking-wide">
+                      <span className="inline-block bg-neutral-100 text-neutral-600 text-[12px] md:text-xs font-bold px-2 py-0.5 rounded border border-neutral-200 uppercase tracking-wide">
                         {variationName}
                       </span>
                     </div>

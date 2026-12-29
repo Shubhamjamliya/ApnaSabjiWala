@@ -372,7 +372,7 @@ export default function TomorrowVegBooking() {
                   <span className="text-sm font-black tracking-tight">{slot.timeRange}</span>
                   <div className="flex items-center gap-1.5 mt-1.5">
                     <span className={`w-1.5 h-1.5 rounded-full ${slot.available ? "bg-emerald-500 animate-pulse" : "bg-slate-300"}`}></span>
-                    <span className={`text-[9px] font-black uppercase tracking-wider ${slot.available ? "text-emerald-600" : "text-slate-400"}`}>
+                    <span className={`text-[11px] font-black uppercase tracking-wider ${slot.available ? "text-emerald-600" : "text-slate-400"}`}>
                       {slot.available ? "Available" : "Full"}
                     </span>
                   </div>
@@ -401,7 +401,7 @@ export default function TomorrowVegBooking() {
                     <span className="w-1 h-3 bg-emerald-400 rounded-full"></span>
                     {section.title}
                   </h2>
-                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                  <span className="text-[12px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                     {section.products?.length || 0} ITEMS
                   </span>
                 </div>

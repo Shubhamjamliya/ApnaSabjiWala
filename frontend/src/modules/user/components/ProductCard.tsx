@@ -340,7 +340,7 @@ export default function ProductCard({
           )}
 
           {categoryStyle && showBadge && discount > 0 && (
-            <div className="absolute top-2 left-2 z-10 bg-green-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded">
+            <div className="absolute top-2 left-2 z-10 bg-green-600 text-white text-[12px] font-semibold px-2 py-0.5 rounded">
               {discount}% off
             </div>
           )}
@@ -400,7 +400,7 @@ export default function ProductCard({
 
           {(product.variations?.length || 0) >= 2 && (
             <div className="absolute bottom-2 left-2 z-10">
-              <span className="text-[10px] font-bold text-neutral-700 bg-white/95 backdrop-blur-sm px-2 py-1 rounded shadow-sm border border-neutral-200">
+              <span className="text-[12px] font-bold text-neutral-700 bg-white/95 backdrop-blur-sm px-2 py-1 rounded shadow-sm border border-neutral-200">
                 {product.variations?.length} Options
               </span>
             </div>
@@ -474,7 +474,7 @@ export default function ProductCard({
                     return (
                       <span
                         key={i}
-                        className={`inline-block ${getVariationColor(label)} text-[7px] font-bold px-1 py-0.5 rounded border leading-tight uppercase`}
+                        className={`inline-block ${getVariationColor(label)} text-[11px] font-bold px-1 py-0.5 rounded border leading-tight uppercase`}
                       >
                         {label}
                       </span>
@@ -483,19 +483,19 @@ export default function ProductCard({
                 </div>
               ) : (
                 <div className="mb-0.5">
-                  <span className="inline-block bg-neutral-100 text-neutral-600 text-[8px] font-bold px-1.5 py-0.5 rounded border border-neutral-200 leading-tight uppercase">
+                  <span className="inline-block bg-neutral-100 text-neutral-600 text-[11px] font-bold px-1.5 py-0.5 rounded border border-neutral-200 leading-tight uppercase">
                     {(product.pack || '').trim() || '1 unit'}
                   </span>
                 </div>
               )}
 
               {/* 2. Name */}
-              <h3 className="text-[10px] font-bold text-neutral-900 mb-0.5 line-clamp-2 leading-tight min-h-[1.75rem] max-h-[1.75rem] overflow-hidden">
+              <h3 className="text-[12px] font-bold text-neutral-900 mb-0.5 line-clamp-2 leading-tight min-h-[2rem] max-h-[2rem] overflow-hidden">
                 {product.name || product.productName || ''}
               </h3>
 
               {storeName && (
-                <p className="text-[8px] text-neutral-500 mb-0.5 truncate" title={storeName}>
+                <p className="text-[11px] text-neutral-500 mb-0.5 truncate" title={storeName}>
                   Sold by {storeName}
                 </p>
               )}
@@ -511,7 +511,7 @@ export default function ProductCard({
               </div>
 
               {/* 3. Time */}
-              <p className="text-[9px] text-neutral-600 mb-0.5 flex items-center gap-0.5 leading-tight">
+              <p className="text-[11px] text-neutral-600 mb-0.5 flex items-center gap-0.5 leading-tight">
                 <svg width="8" height="8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="flex-shrink-0">
                   <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
                   <path d="M12 6v6l4 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -521,7 +521,7 @@ export default function ProductCard({
 
               {/* 4. % OFF */}
               {discount > 0 && (
-                <p className="text-[9px] font-semibold text-green-600 mb-0.5 leading-tight">
+                <p className="text-[11px] font-semibold text-green-600 mb-0.5 leading-tight">
                   {discount}% OFF
                 </p>
               )}
@@ -530,16 +530,16 @@ export default function ProductCard({
               <div className="mt-auto">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-baseline gap-1 flex-wrap min-w-0">
-                    <span className="text-[11px] font-bold text-neutral-900 leading-tight">
+                    <span className="text-[12px] font-bold text-neutral-900 leading-tight">
                       ₹{displayPrice.toLocaleString('en-IN')}
                     </span>
                     {mrp && mrp > displayPrice && (
-                      <span className="text-[8px] text-neutral-500 line-through leading-tight">
+                      <span className="text-[11px] text-neutral-500 line-through leading-tight">
                         ₹{mrp.toLocaleString('en-IN')}
                       </span>
                     )}
                     {otherDay && (
-                      <p className="w-full text-[9px] font-semibold text-emerald-700 leading-tight">
+                      <p className="w-full text-[11px] font-semibold text-emerald-700 leading-tight">
                         {otherDay.label} ₹{otherDay.price.toLocaleString('en-IN')}
                       </p>
                     )}
@@ -574,7 +574,7 @@ export default function ProductCard({
                     return (
                       <span
                         key={i}
-                        className={`inline-block ${getVariationColor(label)} text-[9px] md:text-[10px] font-bold px-1.5 py-0.5 rounded border leading-tight uppercase`}
+                        className={`inline-block ${getVariationColor(label)} text-[11px] md:text-[12px] font-bold px-1.5 py-0.5 rounded border leading-tight uppercase`}
                       >
                         {label}
                       </span>
@@ -583,7 +583,7 @@ export default function ProductCard({
                 </div>
               ) : (
                 <div className={`${compact ? 'mb-0.5' : 'mb-1'}`}>
-                  <span className="inline-block bg-neutral-50 text-neutral-500 text-[10px] md:text-xs px-1.5 py-0.5 rounded border border-neutral-100 font-medium leading-tight">
+                  <span className="inline-block bg-neutral-50 text-neutral-500 text-[12px] md:text-xs px-1.5 py-0.5 rounded border border-neutral-100 font-medium leading-tight">
                     {(product.pack || '').trim() || '1 Unit'}
                   </span>
                 </div>
@@ -594,7 +594,7 @@ export default function ProductCard({
               </h3>
 
               {storeName && (
-                <p className={`${compact ? 'text-[10px]' : 'text-xs'} text-neutral-500 mb-1 truncate`} title={storeName}>
+                <p className={`${compact ? 'text-[12px]' : 'text-xs'} text-neutral-500 mb-1 truncate`} title={storeName}>
                   Sold by {storeName}
                 </p>
               )}

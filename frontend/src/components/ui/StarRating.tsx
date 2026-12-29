@@ -26,7 +26,7 @@ export default function StarRating({
   }[size];
 
   const textSize = {
-    sm: 'text-[10px]',
+    sm: 'text-[12px]',
     md: 'text-xs',
     lg: 'text-sm',
   }[size];

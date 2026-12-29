@@ -229,21 +229,13 @@ export const updateOrderStatus = asyncHandler(
       console.error("Error sending push notification to customer:", pushErr);
     }
 
-    // Distribute commissions if order is delivered
+    // Pay out commissions, reward coins and referrals
     if (status === "Delivered") {
-      const { distributeCommissions } = await import("../../../services/commissionService");
       try {
-        await distributeCommissions(id);
+        const { settleDeliveredOrder } = await import("../../../services/rewardService");
+        await settleDeliveredOrder(id, order.customer?._id?.toString());
       } catch (error) {
-        console.error("Error distributing commissions:", error);
-      }
-
-      const { addRewardCoin, fulfillPendingReferral } = await import("../../../services/rewardService");
-      try {
-        await addRewardCoin(order.customer._id.toString());
-        await fulfillPendingReferral(order.customer._id.toString());
-      } catch (error) {
-        console.error("Error adding reward coin or fulfilling referral:", error);
+        console.error("Error settling delivered order:", error);
       }
     }
 

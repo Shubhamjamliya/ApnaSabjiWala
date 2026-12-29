@@ -285,24 +285,24 @@ export const updateOrderStatus = asyncHandler(async (req: Request, res: Response
         order.paymentStatus = 'Paid'; // Assume paid on delivery (or already paid)
 
         // CASH COLLECTION LOGIC
-        if (order.paymentMethod === 'COD') {
+        if (order.paymentMethod === 'COD' && previousStatus !== 'Delivered') {
             await Delivery.findByIdAndUpdate(deliveryId, {
                 $inc: { cashCollected: order.total }
             });
         }
-
-        // COMMISSION DISTRIBUTION
-        // Import commission service dynamically
-        const { distributeCommissions } = await import('../../../services/commissionService');
-        try {
-            await distributeCommissions(id);
-        } catch (commError: any) {
-            console.error('Error distributing commissions:', commError);
-            // Continue even if commission distribution fails
-        }
     }
 
     await order.save();
+
+    // Payouts only work once the order is saved as Delivered
+    if (status === 'Delivered' && previousStatus !== 'Delivered') {
+        try {
+            const { settleDeliveredOrder } = await import('../../../services/rewardService');
+            await settleDeliveredOrder(id, order.customer?.toString());
+        } catch (settleError) {
+            console.error('Error settling delivered order:', settleError);
+        }
+    }
 
     // Update DeliveryAssignment if it exists
     try {
@@ -689,23 +689,6 @@ export const completeDeliveryOrder = asyncHandler(async (req: Request, res: Resp
                 $inc: { cashCollected: order.total }
             });
         }
-    }
-
-    // COMMISSION DISTRIBUTION
-    try {
-        const { distributeCommissions } = await import('../../../services/commissionService');
-        await distributeCommissions(id);
-    } catch (commError: any) {
-        console.error('Error distributing commissions:', commError);
-    }
-
-    // Award customer reward coin and fulfill pending referral if any
-    try {
-        const { addRewardCoin, fulfillPendingReferral } = await import('../../../services/rewardService');
-        await addRewardCoin(order.customer.toString());
-        await fulfillPendingReferral(order.customer.toString());
-    } catch (coinErr) {
-        console.error('Error adding reward coin or fulfilling referral:', coinErr);
     }
 
     // Emit socket events for real-time status update

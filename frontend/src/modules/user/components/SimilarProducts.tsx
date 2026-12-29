@@ -58,7 +58,7 @@ export default function SimilarProducts({ products, currentProductId }: SimilarP
                     {product.name}
                   </h4>
                   {getProductStoreName(product) && (
-                    <p className="text-[10px] text-neutral-500 truncate mb-1" title={getProductStoreName(product)}>
+                    <p className="text-[12px] text-neutral-500 truncate mb-1" title={getProductStoreName(product)}>
                       Sold by {getProductStoreName(product)}
                     </p>
                   )}

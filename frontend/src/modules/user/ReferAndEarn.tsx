@@ -245,7 +245,7 @@ export default function ReferAndEarn() {
                   <div className="text-sm font-black text-teal-700">
                     +🪙 {item.referrerCoins}
                   </div>
-                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[12px] font-bold ${
                     item.status === "Completed"
                       ? "bg-green-100 text-green-700"
                       : item.status === "Pending"

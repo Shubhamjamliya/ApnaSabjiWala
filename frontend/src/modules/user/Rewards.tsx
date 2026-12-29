@@ -164,7 +164,7 @@ export default function Rewards() {
       <div className="bg-gradient-to-r from-teal-500 to-green-500 rounded-2xl p-8 mb-8 text-white shadow-lg flex flex-col md:flex-row items-center justify-between">
         <div>
           <h1 className="text-3xl md:text-4xl font-extrabold mb-2">My Rewards</h1>
-          <p className="text-teal-50 text-lg">Earn 1 coin for every successful delivery!</p>
+          <p className="text-teal-50 text-lg">Earn coins on every delivered order!</p>
         </div>
         <div className="mt-6 md:mt-0 flex flex-col items-center bg-white/20 px-8 py-6 rounded-xl backdrop-blur-sm border border-white/30">
           <span className="text-teal-50 text-sm font-semibold uppercase tracking-wider mb-1">Coin Balance</span>
@@ -409,7 +409,7 @@ export default function Rewards() {
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-gray-900">{addr.fullName}</span>
                             <span className="text-gray-500 font-medium">{addr.phone}</span>
-                            <span className="px-1.5 py-0.5 rounded bg-gray-100 text-[10px] font-semibold text-gray-600">{addr.type}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-gray-100 text-[12px] font-semibold text-gray-600">{addr.type}</span>
                           </div>
                           <p className="text-gray-600 mt-0.5">{addr.address}, {addr.city} - {addr.pincode}</p>
                         </div>

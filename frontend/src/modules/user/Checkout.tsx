@@ -856,7 +856,7 @@ export default function Checkout() {
         <div className="px-4 md:px-6 lg:px-8 py-2 md:py-3 border-b border-neutral-200">
           <div className="mb-2">
             <h3 className="text-xs font-semibold text-neutral-900 mb-0.5">Delivery Address</h3>
-            <p className="text-[10px] text-neutral-600">Select or edit your saved address</p>
+            <p className="text-[12px] text-neutral-600">Select or edit your saved address</p>
           </div>
 
           <div
@@ -880,8 +880,8 @@ export default function Checkout() {
                   </div>
                   <span className="text-xs font-semibold text-neutral-900">{savedAddress.name}</span>
                 </div>
-                <p className="text-[10px] text-neutral-600 mb-0.5">{savedAddress.phone}</p>
-                <p className="text-[10px] text-neutral-600">
+                <p className="text-[12px] text-neutral-600 mb-0.5">{savedAddress.phone}</p>
+                <p className="text-[12px] text-neutral-600">
                   {savedAddress.flat ? `${savedAddress.flat}, ` : ''}{savedAddress.street}
                   {savedAddress.landmark ? <>, <span className="font-medium text-green-700">Near {savedAddress.landmark}</span></> : ''}
                   , {savedAddress.city} - {savedAddress.pincode}
@@ -947,7 +947,7 @@ export default function Checkout() {
             <span className="text-xs font-semibold text-neutral-900">Delivery in {estimatedDeliveryTime}</span>
           </div>
 
-          <p className="text-[10px] text-neutral-600 mb-2.5">Shipment of {displayCart.itemCount || 0} {(displayCart.itemCount || 0) === 1 ? 'item' : 'items'}</p>
+          <p className="text-[12px] text-neutral-600 mb-2.5">Shipment of {displayCart.itemCount || 0} {(displayCart.itemCount || 0) === 1 ? 'item' : 'items'}</p>
 
           {/* Cart Items */}
           <div className="space-y-2.5">
@@ -973,11 +973,11 @@ export default function Checkout() {
                   <h3 className="text-xs font-semibold text-neutral-900 mb-0.5 line-clamp-2">
                     {item.product?.name}
                   </h3>
-                  <p className="text-[10px] text-neutral-600 mb-0.5">
+                  <p className="text-[12px] text-neutral-600 mb-0.5">
                     {item.quantity} × {item.variant || (item.product as any).variantTitle || (item.product as any).pack || item.product?.pack}
                   </p>
                   {item.isAvailable === false && (
-                    <div className="text-[10px] text-red-600 font-semibold bg-red-50 border border-red-200 rounded px-1.5 py-0.5 inline-block mb-1">
+                    <div className="text-[12px] text-red-600 font-semibold bg-red-50 border border-red-200 rounded px-1.5 py-0.5 inline-block mb-1">
                       ⚠️ {(item as any).unserviceableReason || 'Not deliverable to selected location'}
                     </div>
                   )}
@@ -986,7 +986,7 @@ export default function Checkout() {
                       e.stopPropagation();
                       handleMoveToWishlist(item.product);
                     }}
-                    className="text-[10px] text-green-600 font-medium mb-1.5 hover:text-green-700 transition-colors"
+                    className="text-[12px] text-green-600 font-medium mb-1.5 hover:text-green-700 transition-colors"
                   >
                     Move to wishlist
                   </button>
@@ -1017,7 +1017,7 @@ export default function Checkout() {
                       return (
                         <div className="flex items-center gap-1.5">
                           {hasDiscount && (
-                            <span className="text-[10px] text-neutral-500 line-through">
+                            <span className="text-[12px] text-neutral-500 line-through">
                               ₹{mrp}
                             </span>
                           )}
@@ -1099,7 +1099,7 @@ export default function Checkout() {
 
                       {/* Red Discount Badge - Top Left */}
                       {discount > 0 && (
-                        <div className="absolute top-1 left-1 z-10 bg-red-600 text-white text-[9px] font-bold px-1 py-0.5 rounded">
+                        <div className="absolute top-1 left-1 z-10 bg-red-600 text-white text-[11px] font-bold px-1 py-0.5 rounded">
                           {discount}% OFF
                         </div>
                       )}
@@ -1126,7 +1126,7 @@ export default function Checkout() {
                                 e.stopPropagation();
                                 addToCart(product, e.currentTarget);
                               }}
-                              className="bg-white/95 backdrop-blur-sm text-green-600 border-2 border-green-600 text-[10px] font-semibold px-2 py-1 rounded shadow-md hover:bg-white transition-colors"
+                              className="bg-white/95 backdrop-blur-sm text-green-600 border-2 border-green-600 text-[12px] font-semibold px-2 py-1 rounded shadow-md hover:bg-white transition-colors"
                             >
                               ADD
                             </motion.button>
@@ -1185,11 +1185,11 @@ export default function Checkout() {
                   <div className="p-1.5 flex-1 flex flex-col bg-white">
                     {/* Light Grey Tags */}
                     <div className="flex gap-0.5 mb-0.5">
-                      <div className="bg-neutral-200 text-neutral-700 text-[8px] font-medium px-1 py-0.5 rounded">
+                      <div className="bg-neutral-200 text-neutral-700 text-[11px] font-medium px-1 py-0.5 rounded">
                         {product.pack || '1 unit'}
                       </div>
                       {product.pack && (product.pack.includes('g') || product.pack.includes('kg')) && (
-                        <div className="bg-neutral-200 text-neutral-700 text-[8px] font-medium px-1 py-0.5 rounded">
+                        <div className="bg-neutral-200 text-neutral-700 text-[11px] font-medium px-1 py-0.5 rounded">
                           {product.pack.replace(/[gk]/gi, '').trim()} GSM
                         </div>
                       )}
@@ -1200,7 +1200,7 @@ export default function Checkout() {
                       onClick={() => navigate(`/product/${product.id || product._id}`)}
                       className="mb-0.5 cursor-pointer"
                     >
-                      <h3 className="text-[10px] font-bold text-neutral-900 line-clamp-2 leading-tight">
+                      <h3 className="text-[12px] font-bold text-neutral-900 line-clamp-2 leading-tight">
                         {product.name || product.productName || 'Product'}
                       </h3>
                     </div>
@@ -1221,17 +1221,17 @@ export default function Checkout() {
                           </svg>
                         ))}
                       </div>
-                      <span className="text-[8px] text-neutral-500">(85)</span>
+                      <span className="text-[11px] text-neutral-500">(85)</span>
                     </div>
 
                     {/* Delivery Time */}
-                    <div className="text-[9px] text-neutral-600 mb-0.5">
+                    <div className="text-[11px] text-neutral-600 mb-0.5">
                       20 MINS
                     </div>
 
                     {/* Discount - Blue Text */}
                     {discount > 0 && (
-                      <div className="text-[9px] text-blue-600 font-semibold mb-0.5">
+                      <div className="text-[11px] text-blue-600 font-semibold mb-0.5">
                         {discount}% OFF
                       </div>
                     )}
@@ -1243,7 +1243,7 @@ export default function Checkout() {
                           ₹{(displayPrice || 0).toLocaleString('en-IN')}
                         </span>
                         {hasDiscount && (
-                          <span className="text-[10px] text-neutral-400 line-through">
+                          <span className="text-[12px] text-neutral-400 line-through">
                             ₹{(mrp || 0).toLocaleString('en-IN')}
                           </span>
                         )}
@@ -1253,7 +1253,7 @@ export default function Checkout() {
                     {/* Bottom Link */}
                     <div
                       onClick={() => navigate(`/category/${product.categoryId || product.category || 'all'}`)}
-                      className="w-full bg-green-100 text-green-700 text-[8px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-auto cursor-pointer"
+                      className="w-full bg-green-100 text-green-700 text-[11px] font-medium py-0.5 rounded-lg flex items-center justify-between px-1 hover:bg-green-200 transition-colors mt-auto cursor-pointer"
                     >
                       <span>See more like this</span>
                       <div className="flex items-center gap-0.5">
@@ -1292,7 +1292,7 @@ export default function Checkout() {
                     <path d="M9 18l6-6-6-6" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <p className="text-[10px] text-blue-600 mt-0.5">Add products worth ₹{amountNeededForFreeDelivery} more</p>
+                <p className="text-[12px] text-blue-600 mt-0.5">Add products worth ₹{amountNeededForFreeDelivery} more</p>
               </div>
             </div>
             {/* Progress bar */}
@@ -1318,7 +1318,7 @@ export default function Checkout() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-green-700 truncate">{selectedCoupon.code}</p>
-                <p className="text-[10px] text-green-600 truncate">{selectedCoupon.title}</p>
+                <p className="text-[12px] text-green-600 truncate">{selectedCoupon.title}</p>
               </div>
             </div>
             <button
@@ -1361,7 +1361,7 @@ export default function Checkout() {
               </svg>
             </div>
             <span className={`text-xs font-bold ${paymentMethod === 'COD' ? 'text-green-700' : 'text-neutral-700'}`}>Cash on Delivery</span>
-            <span className="text-[10px] text-neutral-500 mt-0.5">Pay after delivery</span>
+            <span className="text-[12px] text-neutral-500 mt-0.5">Pay after delivery</span>
           </button>
 
           {onlinePaymentEnabled && (
@@ -1380,7 +1380,7 @@ export default function Checkout() {
                 </svg>
               </div>
               <span className={`text-xs font-bold ${paymentMethod === 'Online' ? 'text-green-700' : 'text-neutral-700'}`}>Online Payment</span>
-              <span className="text-[10px] text-neutral-500 mt-0.5">Pay securely online</span>
+              <span className="text-[12px] text-neutral-500 mt-0.5">Pay securely online</span>
             </button>
           )}
         </div>
@@ -1396,7 +1396,7 @@ export default function Checkout() {
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-neutral-700">Items total</span>
               {savedAmount > 0 && (
-                <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-medium">
+                <span className="text-[12px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-medium">
                   Saved ₹{savedAmount}
                 </span>
               )}
@@ -1448,7 +1448,7 @@ export default function Checkout() {
                   <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span className="text-xs text-neutral-700">Coupon discount</span>
-                <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">
+                <span className="text-[12px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">
                   {selectedCoupon.code}
                 </span>
               </div>
@@ -1502,7 +1502,7 @@ export default function Checkout() {
             </div>
             <div className="text-left">
               <p className="text-xs font-semibold text-neutral-900">Add GSTIN</p>
-              <p className="text-[10px] text-neutral-600">
+              <p className="text-[12px] text-neutral-600">
                 {gstin ? `GSTIN: ${gstin}` : 'Claim GST input credit up to 18% on your order'}
               </p>
             </div>
@@ -1634,7 +1634,7 @@ export default function Checkout() {
               <p className={`text-xs font-semibold ${giftPackaging ? 'text-green-700' : 'text-neutral-900'}`}>
                 Gift Packaging
               </p>
-              <p className="text-[10px] text-neutral-600">
+              <p className="text-[12px] text-neutral-600">
                 {giftPackaging ? 'Add ₹30 for gift packaging' : 'Add ₹30 for elegant gift packaging'}
               </p>
             </div>
@@ -1659,7 +1659,7 @@ export default function Checkout() {
       <div className="px-4 py-2">
         <div className="w-full flex flex-col items-center justify-center">
           <div className="flex items-center gap-1.5 text-neutral-500">
-            <span className="text-[10px] font-medium">Made with</span>
+            <span className="text-[12px] font-medium">Made with</span>
             <motion.span
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 1 }}
@@ -1667,8 +1667,8 @@ export default function Checkout() {
             >
               ❤️
             </motion.span>
-            <span className="text-[10px] font-medium">by</span>
-            <span className="text-[10px] font-semibold text-green-600">BarodaMart</span>
+            <span className="text-[12px] font-medium">by</span>
+            <span className="text-[12px] font-semibold text-green-600">BarodaMart</span>
           </div>
         </div>
       </div>
@@ -1828,9 +1828,9 @@ export default function Checkout() {
                             <span className="text-xs font-bold text-green-600">{coupon.code}</span>
                             <span className="text-xs font-semibold text-neutral-900">{coupon.title}</span>
                           </div>
-                          <p className="text-[10px] text-neutral-600 mb-1">{coupon.description}</p>
+                          <p className="text-[12px] text-neutral-600 mb-1">{coupon.description}</p>
                           {coupon.minOrderValue && (
-                            <p className="text-[10px] text-neutral-500">
+                            <p className="text-[12px] text-neutral-500">
                               Min. order: ₹{coupon.minOrderValue}
                             </p>
                           )}

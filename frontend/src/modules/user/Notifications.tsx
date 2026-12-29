@@ -141,7 +141,7 @@ export default function Notifications() {
                       <h4 className={`text-sm font-bold truncate ${notification.isRead ? 'text-neutral-700' : 'text-neutral-900'}`}>
                         {notification.title}
                       </h4>
-                      <span className="text-[10px] text-neutral-400 whitespace-nowrap">
+                      <span className="text-[12px] text-neutral-400 whitespace-nowrap">
                         {formatDate(notification.createdAt)}
                       </span>
                     </div>
@@ -149,7 +149,7 @@ export default function Notifications() {
                       {notification.message}
                     </p>
                     {notification.actionLabel && (
-                      <span className="inline-block mt-2 text-[11px] font-bold text-teal-600 uppercase tracking-wider">
+                      <span className="inline-block mt-2 text-[12px] font-bold text-teal-600 uppercase tracking-wider">
                         {notification.actionLabel} ›
                       </span>
                     )}

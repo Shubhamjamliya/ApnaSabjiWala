@@ -601,11 +601,11 @@ export default function ProductDetail() {
                           : "border-neutral-200 bg-white text-neutral-600 hover:border-green-300 hover:bg-green-50/30"
                         }`}>
                       <span className="whitespace-nowrap">{variantTitle}</span>
-                      <span className={`text-[10px] font-bold ${isSelected ? "text-green-600" : "text-neutral-500"}`}>
+                      <span className={`text-[12px] font-bold ${isSelected ? "text-green-600" : "text-neutral-500"}`}>
                         ₹{isTomorrowOnly ? getTomorrowPrice(product, index) : calculateProductPrice(product, index).displayPrice}
                       </span>
                       {isOutOfStock && (
-                        <span className="text-[9px] uppercase tracking-tighter opacity-70">Sold Out</span>
+                        <span className="text-[11px] uppercase tracking-tighter opacity-70">Sold Out</span>
                       )}
                     </button>
                   );
@@ -1124,7 +1124,7 @@ export default function ProductDetail() {
                         </h4>
 
                         {getProductStoreName(similarProduct) && (
-                          <p className="text-[10px] text-neutral-500 truncate mb-1" title={getProductStoreName(similarProduct)}>
+                          <p className="text-[12px] text-neutral-500 truncate mb-1" title={getProductStoreName(similarProduct)}>
                             Sold by {getProductStoreName(similarProduct)}
                           </p>
                         )}
@@ -1137,7 +1137,7 @@ export default function ProductDetail() {
                             size="sm"
                             showCount={true}
                           />
-                          <p className="text-[10px] text-neutral-600 flex items-center gap-1">
+                          <p className="text-[12px] text-neutral-600 flex items-center gap-1">
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                               <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
                               <path d="M12 6v6l4 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -1153,7 +1153,7 @@ export default function ProductDetail() {
                             return (
                               <div className="flex flex-col">
                                 {sHasDiscount && (
-                                  <Badge className="!bg-blue-500 !text-white !border-blue-500 text-[10px] px-1.5 py-0.5 rounded-full font-semibold mb-1 w-fit">
+                                  <Badge className="!bg-blue-500 !text-white !border-blue-500 text-[12px] px-1.5 py-0.5 rounded-full font-semibold mb-1 w-fit">
                                     {sDiscount}% OFF
                                   </Badge>
                                 )}
@@ -1162,7 +1162,7 @@ export default function ProductDetail() {
                                     ₹{displayPrice.toLocaleString('en-IN')}
                                   </span>
                                   {sHasDiscount && (
-                                    <span className="text-[10px] text-neutral-500 line-through">
+                                    <span className="text-[12px] text-neutral-500 line-through">
                                       ₹{mrp.toLocaleString('en-IN')}
                                     </span>
                                   )}
@@ -1280,7 +1280,7 @@ export default function ProductDetail() {
                     MRP ₹{variantMrp.toLocaleString('en-IN')}
                   </span>
                   {discount > 0 && (
-                    <Badge className="!bg-blue-500 !text-white !border-blue-500 text-[10px] px-1.5 py-0.5 rounded-full font-semibold">
+                    <Badge className="!bg-blue-500 !text-white !border-blue-500 text-[12px] px-1.5 py-0.5 rounded-full font-semibold">
                       {discount}% OFF
                     </Badge>
                   )}
@@ -1288,7 +1288,7 @@ export default function ProductDetail() {
               )}
             </div>
             {/* Third line - Inclusive of all taxes */}
-            <p className="text-[11px] text-neutral-500 leading-none">
+            <p className="text-[12px] text-neutral-500 leading-none">
               Inclusive of all taxes
             </p>
           </div>

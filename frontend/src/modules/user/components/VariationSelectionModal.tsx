@@ -108,7 +108,7 @@ export default function VariationSelectionModal({
                   <h3 className="text-base font-bold text-neutral-900 leading-tight">
                     {product.name || product.productName}
                   </h3>
-                  <p className="text-[11px] text-neutral-500 mt-0.5">
+                  <p className="text-[12px] text-neutral-500 mt-0.5">
                     Select {product.variationType || 'Option'}
                   </p>
                 </div>
@@ -167,11 +167,11 @@ export default function VariationSelectionModal({
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <span className="text-sm font-bold text-neutral-900">₹{displayPrice}</span>
                             {hasDiscount && (
-                              <span className="text-[10px] text-neutral-400 line-through font-normal">₹{mrp}</span>
+                              <span className="text-[12px] text-neutral-400 line-through font-normal">₹{mrp}</span>
                             )}
                           </div>
                           {otherDay && (
-                            <p className="text-[10px] font-semibold text-emerald-700">
+                            <p className="text-[12px] font-semibold text-emerald-700">
                               {otherDay.label} ₹{otherDay.price.toLocaleString('en-IN')}
                             </p>
                           )}
@@ -179,7 +179,7 @@ export default function VariationSelectionModal({
                       </div>
 
                       {hasDiscount && (
-                        <span className="bg-green-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">
+                        <span className="bg-green-600 text-white text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
                           {discount}% OFF
                         </span>
                       )}
@@ -193,7 +193,7 @@ export default function VariationSelectionModal({
             <div className="p-5 pt-3 border-t border-neutral-100 bg-neutral-50/30">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex-1">
-                  <p className="text-[9px] text-neutral-400 font-bold uppercase tracking-wider">Total</p>
+                  <p className="text-[11px] text-neutral-400 font-bold uppercase tracking-wider">Total</p>
                   <p className="text-lg font-bold text-neutral-900">₹{calculateProductPrice(product, selectedIndex).displayPrice}</p>
                 </div>
                 <Button
