@@ -2,7 +2,7 @@ import axios from 'axios';
 import Otp from '../models/Otp';
 
 // SMS India HUB Configuration
-const SMS_INDIA_HUB_API_URL = 'http://cloud.smsindiahub.in/vendorsms/pushsms.aspx';
+const SMS_INDIA_HUB_DEFAULT_URL = 'https://cloud.smsindiahub.in';
 const API_TIMEOUT = 30000; // 30 seconds
 
 
@@ -141,7 +141,11 @@ async function sendSmsViaApi(mobile: string, message: string): Promise<void> {
     params.DLT_TE_ID = dltTemplateId.trim();
   }
 
-  const response = await axios.get<SmsIndiaHubResponse>(SMS_INDIA_HUB_API_URL, {
+  // SMS_INDIA_HUB_URL points at a relay when this server cannot reach SMS India Hub directly.
+  const baseUrl = process.env.SMS_INDIA_HUB_URL?.trim() || SMS_INDIA_HUB_DEFAULT_URL;
+  const smsApiUrl = new URL('/vendorsms/pushsms.aspx', baseUrl).toString();
+
+  const response = await axios.get<SmsIndiaHubResponse>(smsApiUrl, {
     params,
     paramsSerializer: (params) => {
       return Object.keys(params)
