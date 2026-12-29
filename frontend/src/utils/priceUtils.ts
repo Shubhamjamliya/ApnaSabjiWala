@@ -61,3 +61,26 @@ export const calculateProductPrice = (product: any, variationSelector?: number |
     hasDiscount
   };
 };
+
+/**
+ * Price for tomorrow's delivery, or null when the product is not sold for tomorrow.
+ * Keep in step with getTomorrowPrice in backend/src/utils/nextDayPricing.ts.
+ */
+export const getTomorrowPrice = (product: any, variationIndex = 0): number | null => {
+  if (!product?.nextDay?.enabled) return null;
+  const variation = product.variations?.[variationIndex];
+  const productWide = (product.variations?.length || 0) <= 1 ? product.nextDay.price : undefined;
+  return Number(variation?.nextDayPrice || productWide) || calculateProductPrice(product, variationIndex).displayPrice;
+};
+
+/** The other day's price to show beside the main one, or null when it is sold on one day only. */
+export const getOtherDayPrice = (
+  product: any,
+  forTomorrow: boolean,
+  variationIndex = 0
+): { label: string; price: number } | null => {
+  const price = forTomorrow
+    ? product?.variations?.[variationIndex]?.todayPrice
+    : getTomorrowPrice(product, variationIndex);
+  return price ? { label: forTomorrow ? 'Today' : 'Tomorrow', price } : null;
+};

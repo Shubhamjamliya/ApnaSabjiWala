@@ -381,6 +381,7 @@ export default function Checkout() {
     const unserviceableItems = (cart.items || []).filter((item: any) => item.isAvailable === false);
     if (unserviceableItems.length > 0) {
       showGlobalToast(
+        unserviceableItems.find((item: any) => item.unserviceableReason)?.unserviceableReason ||
         "Some items in your cart are not deliverable to this location. Please change address or remove unserviceable items.",
         "error"
       );
@@ -824,9 +825,9 @@ export default function Checkout() {
           <div className="flex items-start gap-2">
             <span className="text-base flex-shrink-0">⚠️</span>
             <div className="text-xs">
-              <p className="font-bold text-red-900">Delivery Unavailable at Selected Address</p>
+              <p className="font-bold text-red-900">Some Items Are Unavailable</p>
               <p className="text-red-700 mt-0.5">
-                Some items in your cart cannot be delivered to this location. Please change your delivery address or remove unserviceable items.
+                Some items in your cart cannot be delivered. See the reason next to each item, then remove it or change your delivery address.
               </p>
             </div>
           </div>
@@ -977,7 +978,7 @@ export default function Checkout() {
                   </p>
                   {item.isAvailable === false && (
                     <div className="text-[10px] text-red-600 font-semibold bg-red-50 border border-red-200 rounded px-1.5 py-0.5 inline-block mb-1">
-                      ⚠️ Not deliverable to selected location
+                      ⚠️ {(item as any).unserviceableReason || 'Not deliverable to selected location'}
                     </div>
                   )}
                   <button

@@ -13,6 +13,7 @@ import LowestPricesProduct from "../../../models/LowestPricesProduct";
 import AppSettings from "../../../models/AppSettings";
 import mongoose from "mongoose";
 import { findSellersWithinRange } from "../../../utils/locationHelper";
+import { AVAILABLE_TODAY, isAvailableToday } from "../../../utils/nextDayPricing";
 
 const getSellerId = (seller: any): string =>
   seller?._id?.toString() || seller?.toString() || "";
@@ -34,9 +35,10 @@ async function fetchSectionData(
         _id: { $in: products },
         status: "Active",
         publish: true,
+        ...AVAILABLE_TODAY,
         ...sellerFilter,
       })
-        .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller variations")
+        .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller variations nextDay")
         .populate("seller", "storeName")
         .lean();
 
@@ -69,6 +71,7 @@ async function fetchSectionData(
         isAvailable: true,
         seller: p.seller,
         variations: p.variations,
+        nextDay: p.nextDay,
       }));
     }
 
@@ -98,6 +101,7 @@ async function fetchSectionData(
       const query: any = {
         status: "Active",
         publish: true,
+        ...AVAILABLE_TODAY,
         $or: [
           { isShopByStoreOnly: { $ne: true } },
           { isShopByStoreOnly: { $exists: false } },
@@ -118,7 +122,7 @@ async function fetchSectionData(
       const products = await Product.find(query)
         .sort({ createdAt: -1 })
         .limit(limit || 8)
-        .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller variations")
+        .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller variations nextDay")
         .populate("seller", "storeName")
         .lean();
 
@@ -140,6 +144,7 @@ async function fetchSectionData(
         isAvailable: true,
         seller: p.seller,
         variations: p.variations,
+        nextDay: p.nextDay,
       }));
     }
 
@@ -338,6 +343,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
     const baseProductQuery: any = {
       status: "Active",
       publish: true,
+      ...AVAILABLE_TODAY,
       ...sellerFilter,
       // Only restrict base query by header if we are NOT on the main HOME tab
       ...(!isMainHome && headerCatId ? { headerCategoryId: headerCatId } : {})
@@ -349,7 +355,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
       popular: true,
     })
       .limit(12)
-      .select("productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations")
+      .select("productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations nextDay")
       .populate("seller", "storeName")
       .lean();
 
@@ -368,7 +374,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
     const totalAllProducts = await Product.countDocuments(baseProductQuery);
     const allProductsQuery = await Product.find(baseProductQuery)
       .limit(initialPageLimit)
-      .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations")
+      .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations nextDay")
       .populate("seller", "storeName")
       .lean();
 
@@ -407,7 +413,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
       .sort({ order: 1 })
       .populate({
         path: "product",
-        select: "productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations",
+        select: "productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations nextDay availableToday",
         populate: { path: "seller", select: "storeName" },
       })
       .limit(12)
@@ -417,7 +423,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
 
     let formattedLowestPrices = lpDocs.map((item: any) => {
       const p = item.product;
-      if (!p || (hasLocation && (!p.seller || !nearbySellerIds.some(id => id.toString() === getSellerId(p.seller))))) return null;
+      if (!p || !isAvailableToday(p) || (hasLocation && (!p.seller || !nearbySellerIds.some(id => id.toString() === getSellerId(p.seller))))) return null;
       return {
         ...p,
         id: p._id.toString(),
@@ -445,7 +451,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
       })
         .sort({ discount: -1 })
         .limit(12)
-        .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations")
+        .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations nextDay")
         .populate("seller", "storeName")
         .lean();
 
@@ -466,7 +472,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
       dealOfDay: true,
     })
       .limit(12)
-      .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations")
+      .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations nextDay")
       .populate("seller", "storeName")
       .lean();
 
@@ -530,14 +536,14 @@ export const getHomeContent = async (req: Request, res: Response) => {
         if (shopType === "shop") {
           // Fetch images for products linked to this curated shop
           if (s.products && s.products.length > 0) {
-            const pData = await Product.find({ _id: { $in: s.products.slice(0, 4) } })
+            const pData = await Product.find({ _id: { $in: s.products.slice(0, 4) }, ...AVAILABLE_TODAY })
               .select("mainImage")
               .lean();
             productImages = pData.map((p: any) => p.mainImage);
           }
         } else {
           // Fetch top products for this seller to show in the 2x2 grid
-          const pData = await Product.find({ seller: s._id, status: "Active" })
+          const pData = await Product.find({ seller: s._id, status: "Active", ...AVAILABLE_TODAY })
             .limit(4)
             .select("mainImage")
             .sort({ rating: -1 })
@@ -579,11 +585,11 @@ export const getHomeContent = async (req: Request, res: Response) => {
         endDate: { $gte: new Date() },
       })
         .populate("categoryCards.subCategoryId", "name image icon subcategoryName slug")
-        .populate("categoryCards.productId", "productName mainImage price mrp")
+        .populate("categoryCards.productId", "productName mainImage price mrp availableToday")
         .populate("productCategoryId", "name icon image color slug")
         .populate({
           path: "featuredProducts",
-          select: "productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations status publish",
+          select: "productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations nextDay availableToday status publish",
           populate: { path: "seller", select: "storeName" },
         })
         .sort({ order: 1 })
@@ -599,11 +605,11 @@ export const getHomeContent = async (req: Request, res: Response) => {
         endDate: { $gte: new Date() },
       })
         .populate("categoryCards.subCategoryId", "name image icon subcategoryName slug")
-        .populate("categoryCards.productId", "productName mainImage price mrp")
+        .populate("categoryCards.productId", "productName mainImage price mrp availableToday")
         .populate("productCategoryId", "name icon image color slug")
         .populate({
           path: "featuredProducts",
-          select: "productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations status publish",
+          select: "productName mainImage price discPrice compareAtPrice discount rating reviewsCount pack seller category variations nextDay availableToday status publish",
           populate: { path: "seller", select: "storeName" },
         })
         .sort({ order: 1 })
@@ -613,7 +619,9 @@ export const getHomeContent = async (req: Request, res: Response) => {
     if (dbPromoStrip) {
       promoStrip = {
         ...dbPromoStrip,
-        categoryCards: dbPromoStrip.categoryCards.map((card: any) => ({
+        categoryCards: dbPromoStrip.categoryCards
+          .filter((card: any) => !card.productId || isAvailableToday(card.productId))
+          .map((card: any) => ({
           ...card,
           id: card._id,
           categoryId: card.subCategoryId?._id || card.subCategoryId,
@@ -621,7 +629,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
           badge: card.badge || `Save ${card.discountPercentage || 0}%`,
         })),
         featuredProducts: (dbPromoStrip.featuredProducts || [])
-          .filter((p: any) => p && p.status === "Active" && p.publish)
+          .filter((p: any) => p && p.status === "Active" && p.publish && isAvailableToday(p))
           .filter((p: any) => !hasLocation || (p.seller && nearbySellerIds.some(id => id.toString() === getSellerId(p.seller))))
           .map((p: any) => ({
             ...p,
@@ -707,6 +715,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
             _id: { $in: card.products },
             status: "Active",
             publish: true,
+            ...AVAILABLE_TODAY,
             ...sellerFilter,
           })
             .select("mainImage productName seller")
@@ -731,6 +740,7 @@ export const getHomeContent = async (req: Request, res: Response) => {
             _id: { $nin: existingIds },
             status: "Active",
             publish: true,
+            ...AVAILABLE_TODAY,
             ...sellerFilter,
           })
             .sort({ popular: -1, rating: -1 })
@@ -844,6 +854,7 @@ export const getHomeProducts = async (req: Request, res: Response) => {
     const baseProductQuery: any = {
       status: "Active",
       publish: true,
+      ...AVAILABLE_TODAY,
       ...sellerFilter,
       ...(!isMainHome && headerCatId ? { headerCategoryId: headerCatId } : {})
     };
@@ -852,7 +863,7 @@ export const getHomeProducts = async (req: Request, res: Response) => {
     const products = await Product.find(baseProductQuery)
       .skip(skip)
       .limit(limitNum)
-      .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations")
+      .select("productName mainImage price compareAtPrice discount rating reviewsCount pack seller category variations nextDay")
       .populate("seller", "storeName")
       .lean();
 
@@ -894,6 +905,7 @@ export const getStoreProducts = async (req: Request, res: Response) => {
     let query: any = {
       status: "Active",
       publish: true,
+      ...AVAILABLE_TODAY,
       // Only show shop-by-store-only products in shop by store section
       isShopByStoreOnly: true,
     };

@@ -54,6 +54,7 @@ export default function SellerAddProduct() {
     galleryImageUrls: [] as string[],
     isShopByStoreOnly: "No",
     shopId: "",
+    availableToday: "Yes",
     nextDayEnabled: "No",
   });
 
@@ -176,6 +177,7 @@ export default function SellerAddProduct() {
               galleryImageUrls: product.galleryImageUrls || [],
               isShopByStoreOnly: (product as any).isShopByStoreOnly ? "Yes" : "No",
               shopId: (product as any).shopId?._id || (product as any).shopId || "",
+              availableToday: product.availableToday === false ? "No" : "Yes",
               nextDayEnabled: product.nextDay?.enabled ? "Yes" : "No",
             });
             setVariations(
@@ -439,15 +441,20 @@ export default function SellerAddProduct() {
       }
     }
 
+    if (formData.availableToday === "No" && formData.nextDayEnabled === "No") {
+      setUploadError("Product must be available today, tomorrow or both.");
+      return;
+    }
+
     if (formData.nextDayEnabled === "Yes") {
       const invalid = variations.find(
         (v) =>
           v.nextDayPrice !== undefined &&
-          (!(v.nextDayPrice > 0) || v.nextDayPrice >= (v.discPrice || v.price))
+          !(v.nextDayPrice > 0)
       );
       if (invalid) {
         setUploadError(
-          `Tomorrow price for ${invalid.title} must be greater than 0 and less than today's price (₹${invalid.discPrice || invalid.price}).`
+          `Tomorrow price for ${invalid.title} must be greater than 0.`
         );
         return;
       }
@@ -527,6 +534,7 @@ export default function SellerAddProduct() {
         variationType: formData.variationType || undefined,
         isShopByStoreOnly: formData.isShopByStoreOnly === "Yes",
         shopId: formData.isShopByStoreOnly === "Yes" && formData.shopId ? formData.shopId : undefined,
+        availableToday: formData.availableToday === "Yes",
         nextDay: {
           enabled: formData.nextDayEnabled === "Yes"
         }
@@ -570,6 +578,7 @@ export default function SellerAddProduct() {
               galleryImageUrls: [],
               isShopByStoreOnly: "No",
               shopId: "",
+              availableToday: "Yes",
               nextDayEnabled: "No",
             });
             setVariations([]);
@@ -791,7 +800,25 @@ export default function SellerAddProduct() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">
-                    Available for Next Day Delivery?
+                    Available Today?
+                  </label>
+                  <select
+                    name="availableToday"
+                    value={formData.availableToday}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white">
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                  {formData.availableToday === "No" && (
+                    <p className="text-xs text-neutral-500 mt-1">
+                      Customers will only see this product in Book for Tomorrow.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-2">
+                    Available Tomorrow?
                   </label>
                   <select
                     name="nextDayEnabled"
@@ -968,7 +995,7 @@ export default function SellerAddProduct() {
                                 className="w-28 px-3 py-1.5 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                               />
                               <span className="text-xs text-neutral-500">
-                                Today ₹{variation.discPrice || variation.price}. Leave blank to charge the same.
+                                {formData.availableToday === "Yes" ? "Today" : "Regular price"} ₹{variation.discPrice || variation.price}. Leave blank to charge the same.
                               </span>
                             </label>
                           )}

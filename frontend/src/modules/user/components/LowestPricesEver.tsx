@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getProducts } from '../../../services/api/customerProductService';
 
-import { calculateProductPrice } from '../../../utils/priceUtils';
+import { calculateProductPrice, getOtherDayPrice } from '../../../utils/priceUtils';
 import { getProductStoreName } from '../../../utils/productSeller';
 import { useThemeContext } from '../../../context/ThemeContext';
 import { useCart } from '../../../context/CartContext';
@@ -42,6 +42,7 @@ const ProductCard = memo(({
 
   // Get Price and MRP using utility
   const { displayPrice, mrp, discount, hasDiscount } = calculateProductPrice(product);
+  const otherDay = getOtherDayPrice(product, false);
 
   // Use cartQuantity from props
   const inCartQty = cartQuantity;
@@ -267,6 +268,11 @@ const ProductCard = memo(({
                 </span>
               )}
             </div>
+            {otherDay && (
+              <p className="text-[9px] font-semibold text-emerald-700 leading-tight">
+                {otherDay.label} ₹{otherDay.price.toLocaleString('en-IN')}
+              </p>
+            )}
           </div>
 
           {/* Bottom Link */}

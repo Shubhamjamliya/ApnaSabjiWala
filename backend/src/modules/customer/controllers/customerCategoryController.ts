@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { AVAILABLE_TODAY } from "../../../utils/nextDayPricing";
 import Category from "../../../models/Category";
 import SubCategory from "../../../models/SubCategory";
 import Product from "../../../models/Product";
@@ -59,7 +60,7 @@ export const getCategoriesWithSubs = async (_req: Request, res: Response) => {
       .lean();
 
     // Build product count maps to filter categories/subcategories that actually have products
-    const activeProductMatch = { status: "Active", publish: true };
+    const activeProductMatch = { status: "Active", publish: true, ...AVAILABLE_TODAY };
 
     const [categoryCounts, subcategoryCounts] = await Promise.all([
       Product.aggregate([

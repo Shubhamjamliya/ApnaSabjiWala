@@ -9,6 +9,7 @@ import { calculateDistance } from "../../../utils/locationHelper";
 import { notifySellersOfOrderUpdate } from "../../../services/sellerNotificationService";
 import { generateDeliveryOtp } from "../../../services/deliveryOtpService";
 import AppSettings from "../../../models/AppSettings";
+import { isAvailableToday, TOMORROW_ONLY_MESSAGE } from "../../../utils/nextDayPricing";
 import { isOnlinePaymentEnabled, ONLINE_PAYMENT_DISABLED_MESSAGE } from "../../../utils/paymentSettings";
 import { getRoadDistances } from "../../../services/mapService";
 import { Server as SocketIOServer } from "socket.io";
@@ -86,7 +87,7 @@ export const createOrder = async (req: Request, res: Response) => {
         const uniqueProductIds = [...new Set(requestedProductIds.map(String))];
         const checkoutProductsQuery = Product.find({
             _id: { $in: uniqueProductIds },
-        }).select("seller");
+        }).select("seller productName availableToday");
         if (session) checkoutProductsQuery.session(session);
         const checkoutProducts = await checkoutProductsQuery;
 
@@ -95,6 +96,15 @@ export const createOrder = async (req: Request, res: Response) => {
             return res.status(400).json({
                 success: false,
                 message: "One or more products are no longer available.",
+            });
+        }
+
+        const tomorrowOnly = checkoutProducts.find((product) => !isAvailableToday(product));
+        if (tomorrowOnly) {
+            if (session) await session.abortTransaction();
+            return res.status(400).json({
+                success: false,
+                message: `"${tomorrowOnly.productName}": ${TOMORROW_ONLY_MESSAGE}`,
             });
         }
 

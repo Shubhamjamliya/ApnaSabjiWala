@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import Wishlist from '../../../models/Wishlist';
 import Product from '../../../models/Product';
 import { findSellersWithinRange } from '../../../utils/locationHelper';
+import { AVAILABLE_TODAY } from '../../../utils/nextDayPricing';
 
 export const getWishlist = async (req: Request, res: Response) => {
     try {
@@ -29,6 +30,7 @@ export const getWishlist = async (req: Request, res: Response) => {
             match: {
                 status: 'Active',
                 publish: true,
+                ...AVAILABLE_TODAY,
                 seller: { $in: nearbySellerIds }
             },
             populate: {

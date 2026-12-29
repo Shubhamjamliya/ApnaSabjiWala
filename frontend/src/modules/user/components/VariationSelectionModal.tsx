@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Product } from '@/types/domain';
 import { useCart } from '@/context/CartContext';
-import { calculateProductPrice } from '@/utils/priceUtils';
+import { calculateProductPrice, getOtherDayPrice } from '@/utils/priceUtils';
 import Button from '@/components/ui/button';
 
 interface VariationSelectionModalProps {
@@ -12,6 +12,7 @@ interface VariationSelectionModalProps {
   onOpenChange: (open: boolean) => void;
   sourceElement?: HTMLElement | null;
   onAdd?: (product: Product) => void;
+  forTomorrow?: boolean;
 }
 
 export default function VariationSelectionModal({
@@ -19,7 +20,8 @@ export default function VariationSelectionModal({
   open,
   onOpenChange,
   sourceElement,
-  onAdd: customOnAdd
+  onAdd: customOnAdd,
+  forTomorrow = false
 }: VariationSelectionModalProps) {
   const { addToCart } = useCart();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -129,6 +131,7 @@ export default function VariationSelectionModal({
               <div className="space-y-2">
                 {product.variations.map((v: any, i: number) => {
                   const { displayPrice, mrp, discount, hasDiscount } = calculateProductPrice(product, i);
+                  const otherDay = getOtherDayPrice(product, forTomorrow, i);
                   const isSelected = i === selectedIndex;
                   const isOutOfStock = v.status === 'Sold out' || (v.stock === 0 && v.stock !== undefined);
 
@@ -167,6 +170,11 @@ export default function VariationSelectionModal({
                               <span className="text-[10px] text-neutral-400 line-through font-normal">₹{mrp}</span>
                             )}
                           </div>
+                          {otherDay && (
+                            <p className="text-[10px] font-semibold text-emerald-700">
+                              {otherDay.label} ₹{otherDay.price.toLocaleString('en-IN')}
+                            </p>
+                          )}
                         </div>
                       </div>
 

@@ -8,10 +8,11 @@ import mongoose from 'mongoose';
 import AppSettings from '../../../models/AppSettings';
 import { getRoadDistances } from '../../../services/mapService';
 import Seller from '../../../models/Seller';
+import { isAvailableToday, TOMORROW_ONLY_MESSAGE } from '../../../utils/nextDayPricing';
 
 const cartProductPopulate = {
     path: 'product',
-    select: 'productName price mainImage stock pack mrp category seller status publish discPrice variations',
+    select: 'productName price mainImage stock pack mrp category seller status publish discPrice variations availableToday',
     populate: {
         path: 'seller',
         select: 'storeName'
@@ -64,13 +65,13 @@ const calculateItemPrice = (product: any, variationSelector: any) => {
 const calculateCartTotal = async (cartId: any, nearbySellerIds: mongoose.Types.ObjectId[] = []) => {
     const items = await CartItem.find({ cart: cartId }).populate({
         path: 'product',
-        select: 'price discPrice variations seller status publish productName'
+        select: 'price discPrice variations seller status publish productName availableToday'
     });
 
     let total = 0;
     for (const item of items) {
         const product = item.product as any;
-        if (product && product.status === 'Active' && product.publish) {
+        if (product && product.status === 'Active' && product.publish && isAvailableToday(product)) {
             // Check if seller is in range (if nearbySellerIds provided)
             const isAvailable = nearbySellerIds.length > 0
                 ? nearbySellerIds.some(id => id.toString() === getSellerId(product.seller))
@@ -190,14 +191,17 @@ export const getCart = async (req: Request, res: Response) => {
         for (const item of (cart.items as any)) {
             const product = item.product;
             if (product && product.status === 'Active' && product.publish) {
-                const isAvailable = hasLocation && nearbySellerIds.length > 0
+                const inRange = hasLocation && nearbySellerIds.length > 0
                     ? nearbySellerIds.some(id => id.toString() === getSellerId(product.seller))
                     : true;
+                const isAvailable = inRange && isAvailableToday(product);
 
                 const itemObj = typeof item.toObject === 'function' ? item.toObject() : { ...item };
                 itemObj.isAvailable = isAvailable;
                 if (!isAvailable) {
-                    itemObj.unserviceableReason = 'This product is not deliverable to your selected location';
+                    itemObj.unserviceableReason = isAvailableToday(product)
+                        ? 'This product is not deliverable to your selected location'
+                        : TOMORROW_ONLY_MESSAGE;
                 }
                 itemsWithAvailability.push(itemObj);
 
@@ -263,6 +267,9 @@ export const addToCart = async (req: Request, res: Response) => {
             .populate('seller', 'storeName isShopOpen');
         if (!product) {
             return res.status(404).json({ success: false, message: 'Product not found or unavailable' });
+        }
+        if (!isAvailableToday(product)) {
+            return res.status(400).json({ success: false, message: TOMORROW_ONLY_MESSAGE });
         }
 
         // Check if seller's shop is open
@@ -344,7 +351,7 @@ export const addToCart = async (req: Request, res: Response) => {
 
         const filteredItems = (updatedCart?.items as any[] || []).filter(item => {
             const prod = item.product;
-            return prod && nearbySellerIds.some(id => id.toString() === getSellerId(prod.seller));
+            return prod && isAvailableToday(prod) && nearbySellerIds.some(id => id.toString() === getSellerId(prod.seller));
         });
 
         // Calculate fees
@@ -408,6 +415,10 @@ export const updateCartItem = async (req: Request, res: Response) => {
         const product = cartItem.product as any;
         const isAvailable = product && nearbySellerIds.some(id => id.toString() === getSellerId(product.seller));
 
+        if (product && !isAvailableToday(product)) {
+            return res.status(400).json({ success: false, message: TOMORROW_ONLY_MESSAGE });
+        }
+
         if (!isAvailable) {
             return res.status(403).json({
                 success: false,
@@ -428,7 +439,7 @@ export const updateCartItem = async (req: Request, res: Response) => {
 
         const filteredItems = (updatedCart?.items as any[] || []).filter(item => {
             const prod = item.product;
-            return prod && nearbySellerIds.some(id => id.toString() === getSellerId(prod.seller));
+            return prod && isAvailableToday(prod) && nearbySellerIds.some(id => id.toString() === getSellerId(prod.seller));
         });
 
         // Calculate fees
@@ -491,7 +502,7 @@ export const removeFromCart = async (req: Request, res: Response) => {
         const filteredItems = (updatedCart?.items as any[] || []).filter(item => {
             const prod = item.product;
             if (nearbySellerIds.length > 0) {
-                return prod && nearbySellerIds.some(id => id.toString() === getSellerId(prod.seller));
+                return prod && isAvailableToday(prod) && nearbySellerIds.some(id => id.toString() === getSellerId(prod.seller));
             }
             return true; // If no location provided for removal, just return all (though getCart will filter)
         });

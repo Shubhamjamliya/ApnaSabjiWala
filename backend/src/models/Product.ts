@@ -29,6 +29,7 @@ export interface IProduct extends Document {
   barcode?: string;
 
   // Next Day Booking
+  availableToday: boolean; // false = only sold for tomorrow's delivery
   nextDay?: {
     enabled: boolean;
     price?: number;
@@ -197,6 +198,7 @@ const ProductSchema = new Schema<IProduct>(
     },
 
     // Next Day Booking
+    availableToday: { type: Boolean, default: true },
     nextDay: {
       enabled: { type: Boolean, default: false },
       price: { type: Number },

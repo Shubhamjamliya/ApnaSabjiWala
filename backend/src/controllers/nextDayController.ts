@@ -6,7 +6,7 @@ import Customer from "../models/Customer";
 import NextDayOrder from "../models/NextDayOrder";
 import DeliverySlot from "../models/DeliverySlot";
 import Address from "../models/Address";
-import { getTomorrowComparePrice, getTomorrowPrice } from "../utils/nextDayPricing";
+import { getTodayPrice, getTomorrowComparePrice, getTomorrowPrice, isAvailableToday } from "../utils/nextDayPricing";
 import { isOnlinePaymentEnabled, ONLINE_PAYMENT_DISABLED_MESSAGE } from "../utils/paymentSettings";
 
 // Hardcoded for now, can be moved to AppSettings later
@@ -142,7 +142,7 @@ export const getNextDayContent = async (_req: Request, res: Response) => {
       status: "Active",
       publish: true
     })
-      .select("productName price discPrice compareAtPrice mainImage galleryImages stock nextDay unit category subcategory variations variationType pack discount totalAllowedQuantity isReturnable shelfLife marketer")
+      .select("productName price discPrice compareAtPrice mainImage galleryImages stock nextDay availableToday unit category subcategory variations variationType pack discount totalAllowedQuantity isReturnable shelfLife marketer")
       .lean();
 
     // 3. Build hierarchy: Category -> Subcategory -> Products
@@ -165,6 +165,8 @@ export const getNextDayContent = async (_req: Request, res: Response) => {
           ...v,
           price: getTomorrowComparePrice(p, v),
           discPrice: getTomorrowPrice(p, v),
+          // Shown next to tomorrow's price when the product is sold on both days
+          todayPrice: isAvailableToday(p) ? getTodayPrice(p, v) : undefined,
         }));
         const stock = p.nextDay?.stock !== undefined ? p.nextDay.stock : p.stock;
 

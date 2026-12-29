@@ -10,7 +10,7 @@ import { addToWishlist, removeFromWishlist, getWishlist } from '../../../service
 import Button from '../../../components/ui/button';
 import Badge from '../../../components/ui/badge';
 import StarRating from '../../../components/ui/StarRating';
-import { calculateProductPrice } from '../../../utils/priceUtils';
+import { calculateProductPrice, getOtherDayPrice } from '../../../utils/priceUtils';
 import { getVariationColor } from '../../../utils/variationUtils';
 import VariationSelectionModal from './VariationSelectionModal';
 import { getProductStoreName } from '../../../utils/productSeller';
@@ -30,6 +30,7 @@ interface ProductCardProps {
   compact?: boolean;
   categoryStyle?: boolean;
   overrideQuantity?: number;
+  forTomorrow?: boolean; // card is priced for tomorrow, so show today's price beside it
   onAdd?: (product: Product) => void;
   onDecrease?: (product: Product) => void;
   onIncrease?: (product: Product) => void;
@@ -51,6 +52,7 @@ export default function ProductCard({
   compact = false,
   categoryStyle = false,
   overrideQuantity,
+  forTomorrow = false,
   onAdd,
   onDecrease,
   onIncrease,
@@ -178,6 +180,7 @@ export default function ProductCard({
 
   // Get Price and MRP using utility
   const { displayPrice, mrp, discount } = calculateProductPrice(product);
+  const otherDay = getOtherDayPrice(product, forTomorrow);
 
   const handleCardClick = () => {
     navigate(`/product/${((product as any).id || product._id) as string}`);
@@ -535,6 +538,11 @@ export default function ProductCard({
                         ₹{mrp.toLocaleString('en-IN')}
                       </span>
                     )}
+                    {otherDay && (
+                      <p className="w-full text-[9px] font-semibold text-emerald-700 leading-tight">
+                        {otherDay.label} ₹{otherDay.price.toLocaleString('en-IN')}
+                      </p>
+                    )}
                   </div>
                   {showShareIcon && (
                     <button
@@ -627,6 +635,11 @@ export default function ProductCard({
                         ₹{mrp}
                       </span>
                     )}
+                    {otherDay && (
+                      <p className="w-full text-xs font-semibold text-emerald-700">
+                        {otherDay.label} ₹{otherDay.price.toLocaleString('en-IN')}
+                      </p>
+                    )}
                   </div>
                   {showShareIcon && (
                     <button
@@ -708,6 +721,7 @@ export default function ProductCard({
         onOpenChange={setIsVariationModalOpen}
         sourceElement={addButtonRef.current}
         onAdd={onAdd}
+        forTomorrow={forTomorrow}
       />
     </motion.div>
   );

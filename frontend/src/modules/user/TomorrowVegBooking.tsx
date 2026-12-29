@@ -418,6 +418,7 @@ export default function TomorrowVegBooking() {
                         showBadge={true}
                         showRating={true}
                         showOptionsText={true}
+                        forTomorrow
                         overrideQuantity={getQuantity(product._id)}
                         onAdd={(p) => addToCart(p as any)}
                         onIncrease={(p) => addToCart(p as any)}

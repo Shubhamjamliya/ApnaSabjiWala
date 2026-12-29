@@ -24,6 +24,8 @@ export interface Product {
     value?: string;
     price: number;
     discPrice?: number;
+    nextDayPrice?: number;
+    todayPrice?: number; // only on the Book for Tomorrow page
     stock?: number;
     status?: string;
     _id?: { $oid: string } | string;
@@ -53,6 +55,8 @@ export interface Product {
   storeName?: string;
   sellerName?: string;
   isAvailable?: boolean;
+  availableToday?: boolean;
+  nextDay?: { enabled?: boolean; price?: number };
   variationType?: string;
   totalAllowedQuantity?: number;
 }

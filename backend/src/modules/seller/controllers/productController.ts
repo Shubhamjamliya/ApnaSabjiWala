@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import Product from "../../../models/Product";
 import Shop from "../../../models/Shop";
 import { asyncHandler } from "../../../utils/asyncHandler";
-import { validateTomorrowPrices } from "../../../utils/nextDayPricing";
+import { validateAvailability, validateTomorrowPrices } from "../../../utils/nextDayPricing";
 import { sendLowStockNotification } from "../../../services/lowStockNotificationService";
 
 /**
@@ -121,6 +121,11 @@ export const createProduct = asyncHandler(
     } else if (newProductData.isShopByStoreOnly) {
       // If shop by store only is true but no shopId provided, set to null
       newProductData.shopId = null;
+    }
+
+    const availabilityError = validateAvailability(newProductData);
+    if (availabilityError) {
+      return res.status(400).json({ success: false, message: availabilityError });
     }
 
     const product = await Product.create(newProductData);
@@ -399,6 +404,11 @@ export const updateProduct = asyncHandler(
 
     // Apply updates
     Object.assign(product, updateData);
+
+    const availabilityError = validateAvailability(product);
+    if (availabilityError) {
+      return res.status(400).json({ success: false, message: availabilityError });
+    }
 
     // If variations were updated, mark as modified
     if (updateData.variations) {

@@ -15,7 +15,7 @@ import Badge from '../../components/ui/badge';
 import { getProductById } from '../../services/api/customerProductService';
 import WishlistButton from '../../components/WishlistButton';
 import StarRating from "../../components/ui/StarRating";
-import { calculateProductPrice } from '../../utils/priceUtils';
+import { calculateProductPrice, getTomorrowPrice } from '../../utils/priceUtils';
 import { getProductStoreName } from '../../utils/productSeller';
 
 export default function ProductDetail() {
@@ -135,7 +135,13 @@ export default function ProductDetail() {
 
   // Get selected variant
   const selectedVariant = product?.variations?.[selectedVariantIndex] || null;
-  const { displayPrice: variantPrice, mrp: variantMrp, discount, hasDiscount } = calculateProductPrice(product, selectedVariantIndex);
+  const { displayPrice: variantPrice, mrp: variantMrp } = calculateProductPrice(product, selectedVariantIndex);
+  const tomorrowPrice = getTomorrowPrice(product, selectedVariantIndex);
+  const isTomorrowOnly = product?.availableToday === false;
+  // A tomorrow-only product has no price for today, so tomorrow's is the main one
+  const mainPrice = isTomorrowOnly && tomorrowPrice ? tomorrowPrice : variantPrice;
+  const hasDiscount = variantMrp > mainPrice;
+  const discount = hasDiscount ? Math.round(((variantMrp - mainPrice) / variantMrp) * 100) : 0;
 
   const variantStock = selectedVariant?.stock !== undefined ? selectedVariant.stock : (product?.stock || 0);
   const variantTitle = (() => {
@@ -596,7 +602,7 @@ export default function ProductDetail() {
                         }`}>
                       <span className="whitespace-nowrap">{variantTitle}</span>
                       <span className={`text-[10px] font-bold ${isSelected ? "text-green-600" : "text-neutral-500"}`}>
-                        ₹{calculateProductPrice(product, index).displayPrice}
+                        ₹{isTomorrowOnly ? getTomorrowPrice(product, index) : calculateProductPrice(product, index).displayPrice}
                       </span>
                       {isOutOfStock && (
                         <span className="text-[9px] uppercase tracking-tighter opacity-70">Sold Out</span>
@@ -616,7 +622,7 @@ export default function ProductDetail() {
           {/* Price section */}
           <div className="flex items-center gap-1.5 mb-1.5">
             <span className="text-xl font-bold text-neutral-900">
-              ₹{variantPrice.toLocaleString('en-IN')}
+              ₹{mainPrice.toLocaleString('en-IN')}
             </span>
             {hasDiscount && (
               <>
@@ -631,6 +637,20 @@ export default function ProductDetail() {
               </>
             )}
           </div>
+
+          {/* Tomorrow's delivery */}
+          {tomorrowPrice !== null && (
+            <button
+              onClick={() => navigate('/tomorrow-veg-booking')}
+              className="mb-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800">
+              {isTomorrowOnly ? (
+                <span className="font-semibold">Available for tomorrow's delivery only</span>
+              ) : (
+                <span>Tomorrow <span className="font-bold">₹{tomorrowPrice.toLocaleString('en-IN')}</span></span>
+              )}
+              <span className="font-semibold underline">Book for tomorrow</span>
+            </button>
+          )}
 
           {/* Stock Status */}
           {variantStock !== 0 && variantStock !== undefined && variantStock !== null && (
@@ -1252,7 +1272,7 @@ export default function ProductDetail() {
             {/* Second line - Price, MRP, and OFF */}
             <div className="flex items-center gap-1.5">
               <span className="text-base font-bold text-neutral-900">
-                ₹{variantPrice.toLocaleString('en-IN')}
+                ₹{mainPrice.toLocaleString('en-IN')}
               </span>
               {hasDiscount && (
                 <>
@@ -1276,7 +1296,16 @@ export default function ProductDetail() {
           {/* Right side - Add to cart button or Quantity Stepper */}
           <div className="ml-3 flex items-center">
             <AnimatePresence mode="wait">
-              {inCartQty === 0 ? (
+              {isTomorrowOnly ? (
+                <Button
+                  key="tomorrow-button"
+                  variant="default"
+                  size="default"
+                  onClick={() => navigate('/tomorrow-veg-booking')}
+                  className="px-6 py-2 text-sm font-semibold h-[36px]">
+                  Book for tomorrow
+                </Button>
+              ) : inCartQty === 0 ? (
                 <motion.div
                   key="add-button"
                   initial={{ opacity: 0, scale: 0.9 }}

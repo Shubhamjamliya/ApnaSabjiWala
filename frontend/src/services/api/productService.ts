@@ -69,6 +69,7 @@ export interface Product {
   // Shop by Store fields
   isShopByStoreOnly?: boolean;
   shopId?: string | any;
+  availableToday?: boolean;
   nextDay?: {
     enabled: boolean;
     price?: number;
@@ -105,6 +106,7 @@ export interface CreateProductData {
   variationType?: string;
   isShopByStoreOnly?: boolean;
   shopId?: string;
+  availableToday?: boolean;
   nextDay?: {
     enabled: boolean;
     price?: number;
