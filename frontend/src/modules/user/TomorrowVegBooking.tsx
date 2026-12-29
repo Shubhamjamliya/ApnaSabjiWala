@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useLoading } from "../../context/LoadingContext";
 import { useToast } from "../../context/ToastContext";
 import { useAuth } from "../../context/AuthContext";
+import { useAppSettings } from "../../context/AppSettingsContext";
 import api from "../../services/api/config";
 import ProductCard from "./components/ProductCard";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
@@ -29,6 +30,19 @@ interface CartItem extends Product {
   quantity: number;
 }
 
+interface MyOrder {
+  _id: string;
+  orderNumber: string;
+  items: { productName: string; pack?: string; quantity: number }[];
+  deliveryDate: string;
+  timeRange: string;
+  status: string;
+  total: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  address?: { address: string };
+}
+
 interface Section {
   _id: string;
   title: string;
@@ -45,6 +59,7 @@ export default function TomorrowVegBooking() {
   const { startRouteLoading, stopRouteLoading } = useLoading();
   const { showToast } = useToast();
   const { user } = useAuth();
+  const { onlinePaymentEnabled, refreshSettings } = useAppSettings();
 
   const [slots, setSlots] = useState<Slot[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
@@ -54,9 +69,41 @@ export default function TomorrowVegBooking() {
   const [targetDate, setTargetDate] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "Online">("COD");
+  const [myOrders, setMyOrders] = useState<MyOrder[]>([]);
+  const isCustomer = user?.userType === 'Customer';
+
   useEffect(() => {
     fetchData();
+    refreshSettings(); // pick up the admin's latest online payment setting
   }, []);
+
+  useEffect(() => {
+    if (!onlinePaymentEnabled) setPaymentMethod("COD");
+  }, [onlinePaymentEnabled]);
+
+  useEffect(() => {
+    if (isCustomer) fetchMyOrders();
+  }, [isCustomer]);
+
+  const fetchMyOrders = async () => {
+    try {
+      const res = await api.get("/next-day/my-orders");
+      if (res.data.success) setMyOrders(res.data.data);
+    } catch (error) {
+      console.error("Failed to load tomorrow orders:", error);
+    }
+  };
+
+  const handleOrderPlaced = () => {
+    setCart([]);
+    setSelectedSlot(null);
+    setPendingOrderId(null);
+    showToast("Order placed successfully for tomorrow!", "success");
+    fetchMyOrders();
+    fetchData();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const fetchData = async () => {
     try {
@@ -68,9 +115,10 @@ export default function TomorrowVegBooking() {
         api.get("/next-day/content"),
       ]);
 
+      // A closed booking window comes back with success: false
+      setIsBookingClosed(!!slotsRes.data.bookingClosed);
       if (slotsRes.data.success) {
         setSlots(slotsRes.data.data);
-        setIsBookingClosed(slotsRes.data.bookingClosed);
         if (slotsRes.data.targetDate) {
           setTargetDate(new Date(slotsRes.data.targetDate).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }));
         }
@@ -226,19 +274,29 @@ export default function TomorrowVegBooking() {
       const payload = {
         items: cart.map(i => ({ product: i._id, quantity: i.quantity, price: i.price, variantId: (i as any).variantId, variantTitle: (i as any).variantTitle || (i as any).pack })),
         slotId: selectedSlot,
-        paymentMethod: "Online"
+        paymentMethod,
+        expectedTotal: cartTotal
       };
 
       const res = await api.post("/next-day/order", payload);
       if (res.data.success && res.data.orderId) {
-        setPendingOrderId(res.data.orderId);
-        setShowRazorpayCheckout(true);
+        if (paymentMethod === "Online") {
+          setPendingOrderId(res.data.orderId);
+          setShowRazorpayCheckout(true);
+        } else {
+          handleOrderPlaced();
+        }
       } else {
         showToast(res.data.message || "Booking failed", "error");
       }
 
     } catch (error: any) {
       showToast(error.response?.data?.message || "Booking failed", "error");
+      if (error.response?.status === 409) {
+        // Prices changed: reload them and let the customer pick again
+        setCart([]);
+        fetchData();
+      }
     } finally {
       stopRouteLoading();
     }
@@ -247,7 +305,7 @@ export default function TomorrowVegBooking() {
   if (loading) return <div className="min-h-screen bg-gray-50 flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div></div>;
 
   return (
-    <div className="min-h-screen bg-emerald-50/30 pb-24">
+    <div className="min-h-screen bg-emerald-50/30 pb-44">
       {/* Header */}
       <div className="bg-white sticky top-0 z-10 shadow-sm">
         <div className="px-4 py-3 flex items-center justify-between">
@@ -270,6 +328,26 @@ export default function TomorrowVegBooking() {
       </div>
 
       <div className="p-4 space-y-6">
+        {/* Bookings already made */}
+        {myOrders.length > 0 && (
+          <section className="bg-white p-4 rounded-2xl shadow-sm border border-emerald-100 space-y-3">
+            <h2 className="text-xs font-black text-emerald-800 uppercase tracking-wider">My Next Day Orders</h2>
+            {myOrders.map((order) => (
+              <div key={order._id} className="border border-slate-100 rounded-xl p-3 text-xs text-gray-600 space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span className="font-bold text-gray-800">
+                    {new Date(order.deliveryDate).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, {order.timeRange}
+                  </span>
+                  <span className="font-bold text-emerald-600">{order.status}</span>
+                </div>
+                <p>{order.items.map((i) => `${i.productName}${i.pack ? ` (${i.pack})` : ''} x ${i.quantity}`).join(', ')}</p>
+                {order.address?.address && <p>Deliver to: {order.address.address}</p>}
+                <p>₹{order.total} · {order.paymentStatus === 'Paid' ? 'Paid online' : 'Cash on Delivery'} · {order.orderNumber}</p>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* Slots */}
         {!isBookingClosed && (
           <section className="bg-white p-4 rounded-2xl shadow-sm border border-emerald-100">
@@ -340,10 +418,10 @@ export default function TomorrowVegBooking() {
                         showBadge={true}
                         showRating={true}
                         showOptionsText={true}
-                        overrideQuantity={getQuantity(product._id, { id: product.variantId, title: product.variantTitle || product.pack })}
+                        overrideQuantity={getQuantity(product._id)}
                         onAdd={(p) => addToCart(p as any)}
                         onIncrease={(p) => addToCart(p as any)}
-                        onDecrease={(p) => removeFromCart(p._id || p.id, { id: (p as any).variantId, title: (p as any).variantTitle || (p as any).pack })}
+                        onDecrease={(p) => removeFromCart(p._id || p.id)}
                       />
                     );
                   })}
@@ -366,6 +444,26 @@ export default function TomorrowVegBooking() {
               <span className="text-xs text-gray-500">{cart.reduce((a, b) => a + b.quantity, 0)} items</span>
             </div>
           </div>
+          {onlinePaymentEnabled && !isBookingClosed && (
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              {([["COD", "Cash on Delivery"], ["Online", "Online Payment"]] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={paymentMethod === value}
+                  onClick={() => setPaymentMethod(value)}
+                  className={`py-2 rounded-xl border-2 text-xs font-bold ${paymentMethod === value
+                    ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                    : "border-slate-200 text-slate-600"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {!onlinePaymentEnabled && !isBookingClosed && (
+            <p className="text-xs text-gray-500 mb-3">Payment: Cash on Delivery</p>
+          )}
           <button
             onClick={handleBooking}
             disabled={isBookingClosed}
@@ -394,12 +492,9 @@ export default function TomorrowVegBooking() {
               email: user.email || '',
               phone: user.phone || '',
             }}
-            onSuccess={(paymentId) => {
+            onSuccess={() => {
               setShowRazorpayCheckout(false);
-              setCart([]);
-              setPendingOrderId(null);
-              showToast("Order placed successfully for tomorrow!", "success");
-              navigate("/orders");
+              handleOrderPlaced();
             }}
             onFailure={(error) => {
               setShowRazorpayCheckout(false);

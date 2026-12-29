@@ -88,6 +88,32 @@ export const updateCustomerStatus = async (
 };
 
 /**
+ * Update customer details
+ */
+export const updateCustomer = async (
+  id: string,
+  data: { name: string; email: string; phone: string }
+): Promise<ApiResponse<Customer>> => {
+  const response = await api.put<ApiResponse<Customer>>(
+    `/admin/customers/${id}`,
+    data
+  );
+  return response.data;
+};
+
+/**
+ * Delete customer
+ */
+export const deleteCustomer = async (
+  id: string
+): Promise<ApiResponse<null>> => {
+  const response = await api.delete<ApiResponse<null>>(
+    `/admin/customers/${id}`
+  );
+  return response.data;
+};
+
+/**
  * Get customer orders
  */
 export const getCustomerOrders = async (
